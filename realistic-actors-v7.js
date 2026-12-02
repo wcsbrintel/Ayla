@@ -1,4 +1,4 @@
-/* AYLA 0.7.5 — same-origin realistic models to resolve Windows CDN failures.
+/* AYLA 0.7.6 — cross-platform original avatars, clean retries and graphics diagnostics.
  * Models: Microsoft Rocketbox Avatar Library (MIT), via memoriesrohit/avatar-studio.
  * Local simplified meshes are NEVER displayed automatically; they are optional
  * for users who explicitly select compatibility mode. Multiple model sources
@@ -15,6 +15,82 @@
     'https://cdn.jsdelivr.net/gh/memoriesrohit/avatar-studio@'+rev+'/models/',
     'https://raw.githubusercontent.com/memoriesrohit/avatar-studio/'+rev+'/models/'
   ];
+  // Track loading and GPU health without collecting or transmitting device data.
+  const status=new Map(), graphics={fps:null,scale:null,webgl:null,contextLost:false};
+  const configuredEngines=new WeakSet();
+  const words={
+    pt:{title:'Diagnóstico gráfico',loading:'Carregando',ready:'Modelo original',failed:'Falha no modelo',retry:'Tentar novamente',warn:'Não foi possível carregar todos os personagens originais. Abra a ajuda para consultar o diagnóstico.',quality:'Resolução adaptativa',context:'Contexto gráfico perdido'},
+    en:{title:'Graphics diagnostics',loading:'Loading',ready:'Original model',failed:'Model unavailable',retry:'Retry',warn:'Not all original characters could load. Open Help for diagnostics.',quality:'Adaptive resolution',context:'Graphics context lost'},
+    es:{title:'Diagnóstico gráfico',loading:'Cargando',ready:'Modelo original',failed:'Modelo no disponible',retry:'Reintentar',warn:'No se pudieron cargar todos los personajes originales. Abre Ayuda para consultar el diagnóstico.',quality:'Resolución adaptativa',context:'Contexto gráfico perdido'}
+  };
+  function labels(){return words[document.documentElement.lang]||words.en;}
+  let panel=null, banner=null;
+  function renderDiagnostics(){
+    const w=labels(),help=document.querySelector('#helpScreen .help-card');
+    if(help&&!panel){
+      panel=document.createElement('section');
+      panel.style.cssText='margin-top:16px;padding:12px;border:1px solid #66857e66;border-radius:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere';
+      help.appendChild(panel);
+    }
+    if(panel){
+      panel.replaceChildren();
+      const title=document.createElement('strong');title.textContent=w.title;panel.appendChild(title);
+      const summary=document.createElement('div');
+      summary.textContent='WebGL '+(graphics.webgl??'—')+' · '+(graphics.fps??'—')+' FPS · '+w.quality+': '+(graphics.scale===null?'—':Math.round(100/graphics.scale)+'%')+(graphics.contextLost?' · '+w.context:'');
+      panel.appendChild(summary);
+      for(const [name,item] of status){
+        const line=document.createElement('div');
+        line.textContent=name+' — '+w[item.state]+(item.state==='loading'?' ('+item.attempt+')':'')+(item.state==='failed'&&item.error?' · '+item.error:'');
+        panel.appendChild(line);
+      }
+      if([...status.values()].some(item=>item.state==='failed')||graphics.contextLost){
+        const retry=document.createElement('button');retry.type='button';retry.className='icon-button';retry.textContent=w.retry;
+        retry.addEventListener('click',()=>location.reload());panel.appendChild(retry);
+      }
+    }
+    const hasFailure=[...status.values()].some(item=>item.state==='failed')||graphics.contextLost;
+    if(hasFailure&&!banner&&document.body){
+      banner=document.createElement('button');banner.type='button';
+      banner.style.cssText='position:fixed;bottom:12px;left:12px;max-width:min(420px,calc(100vw - 24px));padding:9px 12px;z-index:1000;background:#142f30;color:#fff;border:1px solid #9aaf99;border-radius:6px;text-align:left;font:12px system-ui;cursor:pointer';
+      banner.addEventListener('click',()=>{document.getElementById('helpScreen')?.classList.remove('hidden');renderDiagnostics();});
+      document.body.appendChild(banner);
+    }
+    if(banner){banner.hidden=!hasFailure;banner.textContent=graphics.contextLost?w.context+' — '+w.title:w.warn;}
+  }
+  function setStatus(name,state,extra={}){status.set(name,{state,...extra});renderDiagnostics();}
+  window.AYLAGraphicsDiagnostics={snapshot:()=>({graphics:{...graphics},characters:Object.fromEntries(status)}),render:renderDiagnostics};
+  document.addEventListener('DOMContentLoaded',renderDiagnostics,{once:true});
+  new MutationObserver(renderDiagnostics).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  function configureGraphics(scene){
+    const engine=scene.getEngine();
+    if(configuredEngines.has(engine))return;
+    configuredEngines.add(engine);
+    graphics.webgl=engine.webGLVersion??null;
+    const base=Math.max(1,engine.getHardwareScalingLevel?.()||1);
+    const ceiling=Math.max(base,1.65);
+    let scale=base,frames=0,elapsed=0,slow=0,fast=0;
+    engine.setHardwareScalingLevel?.(scale);
+    graphics.scale=scale;
+    engine.onContextLostObservable?.add(()=>{graphics.contextLost=true;renderDiagnostics();});
+    engine.onContextRestoredObservable?.add(()=>{graphics.contextLost=false;renderDiagnostics();});
+    scene.onAfterRenderObservable.add(()=>{
+      if(document.hidden){frames=0;elapsed=0;slow=fast=0;return;}
+      const dt=engine.getDeltaTime();
+      if(!Number.isFinite(dt)||dt<=0)return;
+      frames++;elapsed+=dt;
+      if(elapsed<4000)return;
+      const fps=frames*1000/elapsed;frames=0;elapsed=0;
+      graphics.fps=Math.round(fps);
+      // Wait for model loading before tuning; never change geometry, textures or animation.
+      if([...status.values()].some(item=>item.state==='loading')){slow=fast=0;renderDiagnostics();return;}
+      slow=fps<32?slow+1:0;fast=fps>52?fast+1:0;
+      let next=scale;
+      if(slow>=2){next=Math.min(ceiling,scale+.15);slow=0;}
+      if(fast>=3){next=Math.max(base,scale-.15);fast=0;}
+      if(next!==scale){scale=next;engine.setHardwareScalingLevel?.(scale);graphics.scale=scale;}
+      renderDiagnostics();
+    });
+  }
   // Ignore the old automatic-fallback preference from the Windows fix.
   // Original realistic avatars now win unless the player explicitly opts out.
   const compatibilityKey='ayla-character-display-v2';
@@ -30,11 +106,12 @@
     }
   };
   function disposeImport(result){
-    try{for(const group of result?.animationGroups||[])group.stop();}
+    try{for(const group of result?.animationGroups||[]){group.stop();group.dispose();}}
     catch(e){}
     for(const node of [...(result?.meshes||[]),...(result?.transformNodes||[])].reverse()){
       try{if(node&&!node.isDisposed?.())node.dispose(false,true);}catch(e){}
     }
+    for(const skeleton of result?.skeletons||[]){try{skeleton.dispose();}catch(e){}}
   }
   async function tryImport(B,scene,rootUrl,asset){
     let expired=false,timer;
@@ -43,7 +120,7 @@
     try{
       return await Promise.race([
         importTask,
-        new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(new Error('Timed out loading '+asset));},18000);})
+        new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(new Error('Timed out loading '+asset));},30000);})
       ]);
     } finally {clearTimeout(timer);}
   }
@@ -51,6 +128,7 @@
     'Top_shirt','Skin_shirt','Top_tee','Skin_tee','Trousers','Shoes']);
   const showOriginal = new Set(['Outfit_original','Skin_original']);
   function create(B, scene, cfg) {
+    configureGraphics(scene);
     const actor = previous.create(B,scene,cfg);
     const origAnimate = actor.animate;
     const origSeat = actor.setSeated;
@@ -127,6 +205,7 @@
       if(forceLocal)legacyMeshes.forEach(m=>m.setEnabled(true));
       else legacyMeshes.forEach(m=>m.setEnabled(false));
       console.warn('[AYLA] Original realistic avatar could not load:',name,err);
+      setStatus(name,'failed',{error:String(err)});
       document.dispatchEvent(new CustomEvent('ayla-character-failed',{detail:{name,error:String(err)}}));
     }
     async function load(){
@@ -134,7 +213,11 @@
       if(!B.SceneLoader || !B.SceneLoader.ImportMeshAsync){markFallback('glTF loader unavailable');return;}
       const asset = cfg.asset || (cfg.isWinston?'leo_smart.glb':'priya_casual.glb');
       let lastError=null;
-      for(const library of libraries){
+      const sources=[libraries[0],libraries[0],...libraries.slice(1)];
+      for(let i=0;i<sources.length;i++){
+      const library=sources[i];
+      setStatus(name,'loading',{attempt:i+1});
+      if(i>0)await new Promise(resolve=>setTimeout(resolve,750));
       let imported=null, wrap=null;
       try {
         const importResult=await tryImport(B,scene,library,asset);
@@ -228,12 +311,12 @@
           const started=Date.now();
           function inspect(){
             if((typeof scene.isDisposed==='function' && scene.isDisposed()) || scene.isDisposed===true){reject(new Error('Scene disposed during character load'));return;}
-            const prepared=drawable.some(m=>{
+            const prepared=drawable.every(m=>{
               try{return typeof m.isReady!=='function'||m.isReady(true);}
               catch(e){return false;}
             });
             if(prepared){resolve();return;}
-            if(Date.now()-started>12000){reject(new Error('Character shaders not ready'));return;}
+            if(Date.now()-started>20000){reject(new Error('Character shaders not ready'));return;}
             requestAnimationFrame(inspect);
           }
           requestAnimationFrame(inspect);
@@ -243,13 +326,17 @@
         actor.riggedAsset=asset;
         actor.characterType='rigged-textured';
         legacyMeshes.forEach(m=>m.setEnabled(false));
+        setStatus(name,'ready',{asset,source:library});
         document.dispatchEvent(new CustomEvent('ayla-character-ready',{detail:{name,asset,source:library}}));
         return;
       } catch(e) {
         lastError=e;
+        // A retry must not reuse clips belonging to a disposed skeleton.
+        try{active?.stop();}catch(cleanupError){}
+        active=null;stages.clear();current='Idle';
         try{
-          if(wrap)wrap.dispose(false,true);
           disposeImport(imported);
+          if(wrap&&!wrap.isDisposed?.())wrap.dispose(false,true);
         }catch(cleanupError){console.warn('[AYLA] Character cleanup:',cleanupError);}
         console.warn('[AYLA] Model source failed:',library,name,e);
       }
@@ -259,5 +346,5 @@
     actor.ready = load();
     return actor;
   }
-  window.AYLACharacterFactory={...previous,create,version:'0.7.5',kind:'MIT-rigged-native-animation'};
+  window.AYLACharacterFactory={...previous,create,version:'0.7.6',kind:'MIT-rigged-native-animation'};
 })();
