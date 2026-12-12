@@ -24,6 +24,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Surubim
 
+[Tabby Cat](https://grab3d.com/models/animals/cat/) by Grab3D, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recolored, retopologized for real-time rendering, rigged and animated for AYLA.
+
 [Cat meow](https://freesound.org/people/tuberatanka/sounds/110011/) by tuberatanka, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed and normalized for the game.
 
 ## Office ambience

@@ -840,7 +840,10 @@
         .map(a=>({x:a.root.position.x,z:a.root.position.z,r:.37}));
     }
     function othersFor(actor){
-      return [...peopleExcept(actor),surubim.collider()];
+      const people=peopleExcept(actor);
+      const cat=surubim.collider();
+      if(cat)people.push(cat);
+      return people;
     }
     function collision(x,z){return navigation.blocked(x,z,.34,othersFor(ayla),null);}
     scene.onPointerObservable.add((info)=>{if(info.type!==B.PointerEventTypes.POINTERPICK||!playerActive||activePanel)return;const mesh=info.pickInfo&&info.pickInfo.pickedMesh;const id=mesh?.metadata?.interaction;if(id==='surubim')surubim.meow();else if(id)interact(id);});

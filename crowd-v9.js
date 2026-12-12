@@ -47,7 +47,8 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
     const occupants=[ayla,winston,...actors.map(c=>c.actor)]
       .filter(a=>a&&a!==actor)
       .map(a=>({x:a.root.position.x,z:a.root.position.z,r:.35}));
-    if(catCollider)occupants.push(catCollider());
+    const cat=catCollider?.();
+    if(cat)occupants.push(cat);
     return occupants;
   }
   function clearTravel(c){
