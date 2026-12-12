@@ -833,11 +833,14 @@
     bx('pec-man-coin-slot',.035,.14,.22,-.372,.39,.05,M.metal,pecRoot).isPickable=false;
     const pecLight=new B.PointLight('pec-man-marquee-light',new B.Vector3(9.01,1.73,.6),scene);
     pecLight.diffuse=B.Color3.FromHexString('#a0ed7d');pecLight.intensity=.28;pecLight.range=2.1;
-    navigation=window.AYLANavigationV8.create([...room.obstacles,...historic.obstacles,surubim.obstacle,{x:9.45,z:.6,w:.82,d:1.19,tag:'pec-man-arcade'}]);
-    crowd=window.AYLACrowdV9.create(B,scene,navigation,ayla,winston,()=>playerActive&&!activePanel&&!cinematicPending,()=>lang);
-    function othersFor(actor){
+    navigation=window.AYLANavigationV8.create([...room.obstacles,...historic.obstacles,{x:9.45,z:.6,w:.82,d:1.19,tag:'pec-man-arcade'}]);
+    crowd=window.AYLACrowdV9.create(B,scene,navigation,ayla,winston,()=>playerActive&&!activePanel&&!cinematicPending,()=>lang,surubim.collider);
+    function peopleExcept(actor){
       return [ayla,winston,...(crowd?.actors||[]).map(c=>c.actor)].filter(a=>a&&a!==actor)
         .map(a=>({x:a.root.position.x,z:a.root.position.z,r:.37}));
+    }
+    function othersFor(actor){
+      return [...peopleExcept(actor),surubim.collider()];
     }
     function collision(x,z){return navigation.blocked(x,z,.34,othersFor(ayla),null);}
     scene.onPointerObservable.add((info)=>{if(info.type!==B.PointerEventTypes.POINTERPICK||!playerActive||activePanel)return;const mesh=info.pickInfo&&info.pickInfo.pickedMesh;const id=mesh?.metadata?.interaction;if(id==='surubim')surubim.meow();else if(id)interact(id);});
@@ -853,7 +856,7 @@
       ayla.animate(dt,moved.moving||approaching,moved.running&&!approaching,performance.now());
       animateWinston(dt,performance.now());
       crowd.update(dt,performance.now());
-      surubim.update(dt,ayla.root.position,playerActive&&!activePanel&&!cinematicPending&&!visible('finalScreen'));
+      surubim.update(dt,ayla.root.position,playerActive&&!activePanel&&!cinematicPending&&!visible('finalScreen'),navigation,peopleExcept());
       if(cinematicMode==='winston' && (cinematicPending||activePanel==='dialogScreen')){
         // Both investigators face each other throughout their conversation.
         for(const [person,other] of [[ayla,winston],[winston,ayla]]){

@@ -2,7 +2,7 @@
    Safe spawn locations / rendezvous are aligned with the current 3D collision map.
    Conversations remain non-interactive and pause during investigations. */
 (function(){'use strict';
-function create(B,scene,nav,ayla,winston,canAct,language){
+function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   const between=(a,b)=>a+Math.random()*(b-a);
   const catalog=window.AYLAClaraTheoDialogue?.packs||[];
   const root=document.getElementById('app');
@@ -44,9 +44,11 @@ function create(B,scene,nav,ayla,winston,canAct,language){
   let paused=false,topicSpeaker='';
 
   function others(actor){
-    return [ayla,winston,...actors.map(c=>c.actor)]
+    const occupants=[ayla,winston,...actors.map(c=>c.actor)]
       .filter(a=>a&&a!==actor)
       .map(a=>({x:a.root.position.x,z:a.root.position.z,r:.35}));
+    if(catCollider)occupants.push(catCollider());
+    return occupants;
   }
   function clearTravel(c){
     c.route=[];c.routeIndex=0;c.lastDistance=Infinity;c.stuck=0;c.goalKey='';

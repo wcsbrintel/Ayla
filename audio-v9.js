@@ -1,7 +1,7 @@
 /* Office ambience follows the central and gives way to the arcade soundtrack. */
 (function(){
   'use strict';
-  const ambience=new Audio('assets/sound/office-ambience.mp3');
+  const ambience=new Audio('assets/sound/office-ambience.m4a');
   ambience.preload='auto';
   ambience.loop=true;
   ambience.volume=.48;

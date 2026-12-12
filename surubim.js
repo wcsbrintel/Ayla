@@ -76,14 +76,17 @@
 
     const body=orb('body',[0,.32,.05],[.19,.27,.34],neutral,root,
       (x,y,z)=>bands(z*16-.9*Math.abs(x)+.8*y,.21)*B.Scalar.Clamp((y+.70)*2.7));
-    orb('chest',[0,.30,-.17],[.146,.205,.151],pale);
-    for(const side of [-1,1]){
-      orb('haunch',[side*.14,.14,.16],[.107,.146,.166],neutral,root,
-        (x,y,z)=>bands(z*9+y*2,.40));
-      orb('foreleg',[side*.081,.134,-.21],[.049,.130,.051],neutral,root,
-        (x,y,z)=>bands(y*7.5+z,.38));
-      orb('paw',[side*.083,.037,-.254],[.061,.039,.081],pale);
-    }
+    const chest=orb('chest',[0,.30,-.17],[.146,.205,.151],pale);
+    const legs=[-1,1].map(side=>({
+      side,
+      haunch:orb('haunch',[side*.14,.14,.16],[.107,.146,.166],neutral,root,
+        (x,y,z)=>bands(z*9+y*2,.40)),
+      foreleg:orb('foreleg',[side*.081,.134,-.21],[.049,.130,.051],neutral,root,
+        (x,y,z)=>bands(y*7.5+z,.38)),
+      forepaw:orb('paw',[side*.083,.037,-.254],[.061,.039,.081],pale),
+      hindLeg:orb('hind-leg',[side*.118,.087,.19],[.044,.092,.054],gray),
+      hindPaw:orb('hind-paw',[side*.133,.035,.206],[.060,.037,.068],pale)
+    }));
 
     const head=new B.TransformNode('surubim-head',scene);
     head.parent=root;
@@ -160,6 +163,90 @@
     let nextMeow=0;
     let speakingUntil=0;
     let approached=false;
+    const radius=.28;
+    const destinations=[
+      {x:-4.95,z:2.6},{x:.1,z:4.4},{x:7.7,z:1.2},
+      {x:3,z:-1.2},{x:-1.1,z:-4.5},{x:-7.9,z:-5.6},{x:-8.25,z:1.8}
+    ];
+    let route=[];
+    let nextDestination=0;
+    let rest=1.2;
+    let blockedFor=0;
+    let gait=0;
+    let walking=0;
+
+    function walk(dt,navigation,people){
+      if(rest>0){
+        rest-=dt;
+        return 0;
+      }
+      if(!route.length){
+        const goal=destinations[nextDestination];
+        nextDestination=(nextDestination+1)%destinations.length;
+        route=navigation.path(root.position,goal,null);
+        if(!route.length){
+          rest=.9;
+          return 0;
+        }
+      }
+      const point=route[0];
+      const dx=point.x-root.position.x;
+      const dz=point.z-root.position.z;
+      const distance=Math.hypot(dx,dz);
+      if(distance<.09){
+        route.shift();
+        if(!route.length)rest=1.35;
+        return 0;
+      }
+      const heading=Math.atan2(-dx,-dz);
+      const angle=heading-root.rotation.y;
+      const turn=Math.atan2(Math.sin(angle),Math.cos(angle));
+      root.rotation.y+=turn*Math.min(1,dt*8);
+      const stride=Math.min(distance,.94*dt)*Math.max(0,Math.cos(turn));
+      const motion=navigation.move(root.position,dx/distance*stride,dz/distance*stride,radius,people,null);
+      root.position.x=motion.x;
+      root.position.z=motion.z;
+      blockedFor=motion.distance>.001?0:blockedFor+dt;
+      if(blockedFor>1.1){
+        route=[];
+        blockedFor=0;
+        rest=.65;
+      }
+      return motion.distance;
+    }
+
+    function pose(dt,distance){
+      const target=distance>0?1:0;
+      walking+=(target-walking)*Math.min(1,dt*11);
+      gait+=distance*15;
+      const bounce=Math.sin(gait*2)*.011*walking;
+      body.position.y=.32+bounce;
+      body.scaling.y=.27-.128*walking+.005*Math.sin(time*3.4);
+      body.scaling.z=.34+.078*walking;
+      chest.position.y=.30-.028*walking+bounce;
+      chest.position.z=-.17-.082*walking;
+      chest.scaling.y=.205-.055*walking;
+      head.position.y=.529-.088*walking+bounce;
+      head.position.z=-.175-.154*walking;
+      tail.position.y=.146+.150*walking;
+      tail.position.z=.282+.103*walking;
+      tail.rotation.x=-.25*walking;
+      tail.rotation.y=(.13+.15*walking)*Math.sin(time*1.9);
+      tail.rotation.z=.08*Math.sin(time*1.45);
+      for(const leg of legs){
+        const phase=gait+(leg.side>0?Math.PI:0);
+        const front=Math.sin(phase);
+        const rear=Math.sin(phase+Math.PI*.65);
+        const frontLift=Math.max(0,Math.cos(phase))*.065*walking;
+        const rearLift=Math.max(0,Math.cos(phase+Math.PI*.65))*.065*walking;
+        leg.foreleg.position.set(leg.side*.081,.134+frontLift*.5,-.21+(-.092+front*.09)*walking);
+        leg.forepaw.position.set(leg.side*.083,.037+frontLift,-.254+(-.095+front*.135)*walking);
+        leg.haunch.position.set(leg.side*.14,.14+.078*walking+bounce,.16+(.139+rear*.075)*walking);
+        leg.hindLeg.position.set(leg.side*.118,.087+rearLift*.5,.19+(.143+rear*.088)*walking);
+        leg.hindPaw.position.set(leg.side*.133,.035+rearLift,.206+(.11+rear*.13)*walking);
+      }
+    }
+
 
     function meow(){
       if(time<nextMeow)return;
@@ -170,8 +257,10 @@
       sound.play().catch(()=>{});
     }
 
-    function update(dt,player,active){
+    function update(dt,player,active,navigation,people){
       time+=dt;
+      const moved=active&&time>=speakingUntil-.85?walk(dt,navigation,people):0;
+      pose(dt,moved);
       const distance=Math.hypot(player.x-root.position.x,player.z-root.position.z);
       if(active&&distance<2.8&&!approached&&time>=nextMeow){
         approached=true;
@@ -185,9 +274,6 @@
       mouth.scaling.y=.013+.027*open;
       head.rotation.x=-.11*open;
       head.rotation.y=.12*Math.sin(time*.7);
-      body.scaling.y=.27+.005*Math.sin(time*3.4);
-      tail.rotation.y=.13*Math.sin(time*1.9);
-      tail.rotation.z=.08*Math.sin(time*1.45);
       const blink=time%5.1;
       const eyeHeight=blink<.18?Math.max(.10,Math.abs(blink-.09)/.09):1;
       for(const eyelid of eyes)eyelid.scaling.y=eyeHeight;
@@ -196,7 +282,7 @@
     return {
       meow,
       update,
-      obstacle:{x:root.position.x,z:root.position.z,w:.53,d:.44,tag:'surubim'}
+      collider:()=>({x:root.position.x,z:root.position.z,r:radius})
     };
   }
 

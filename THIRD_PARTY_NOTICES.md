@@ -25,3 +25,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## Surubim
 
 [Cat meow](https://freesound.org/people/tuberatanka/sounds/110011/) by tuberatanka, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed and normalized for the game.
+
+## Office ambience
+
+[Calm Office Ambience ASMR](https://www.youtube.com/watch?v=aG8tpZLPVvc) by Videos and Visuals ASMR. The supplied recording was adapted to a 90-second loop.
