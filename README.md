@@ -1,6 +1,6 @@
 ## AYLA 6.0.1 — PEC MAN fliperama and Mission AY-006
 
-**PEC MAN** is accessed through the arcade cabinet inside the operations center. The cabinet has a correctly oriented screen, arcade joystick, control buttons and a separate fliperama backdrop while the minigame is open. Foes start **20% slower** than the former level-one behavior: the prior 166ms move interval is now 208ms. They accelerate by 9ms per level to a maximum speed limit of 115ms per tile. The arcade features an original synthesized melody and effects for clues, protected captures, bonus dossier pickups and collisions. It temporarily suspends the default Chopin background soundtrack and restores it on exit, without changing the player's music-off preference or volume.
+**PEC MAN** is accessed through the arcade cabinet inside the operations center. The cabinet has a correctly oriented screen, arcade joystick, control buttons and a separate fliperama backdrop while the minigame is open. Foes start **20% slower** than the former level-one behavior: the prior 166ms move interval is now 208ms. They accelerate by 9ms per level to a maximum speed limit of 115ms per tile. The arcade features an original synthesized melody and effects for clues, protected captures, bonus dossier pickups and collisions. It temporarily suspends the office ambience and restores it on exit.
 
 The **Level 2 progression panel** appears only after successful completion of **Mission 4**, while the level-up/debrief with Winston remains part of the existing story.
 

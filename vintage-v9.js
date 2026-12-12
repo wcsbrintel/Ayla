@@ -12,8 +12,15 @@ function install(B,scene){
  // Turn the high-tech room into a carefully maintained historical research house.
  scene.meshes.filter(m=>/^(northWall|westWall|eastWall|wallAccent|window|wallPillar|pillar|floorLine|floorGuide|floorGrid|ceilingLight|lightPanel|ceilingRib|ceilingCrossbeam|suspendedStrip|luminaire)$/.test(m.name)).forEach(m=>m.setEnabled(false));
  scene.meshes.filter(m=>m.name==='v8-south-wall'||m.name==='v8-east-wall').forEach(m=>m.setEnabled(false));
- box('north-plaster',23.7,5.55,.17,0,2.68,9.55,plaster);box('south-plaster',23.7,5.55,.17,0,2.68,-9.53,plaster);
- box('west-plaster',.17,5.55,18.8,-11.78,2.68,0,plaster);box('east-plaster',.17,5.55,18.8,11.78,2.68,0,plaster);
+ const north=box('north-plaster',23.7,5.55,.17,0,2.68,9.55,plaster);
+ const south=box('south-plaster',23.7,5.55,.17,0,2.68,-9.53,plaster);
+ const west=box('west-plaster',.17,5.55,18.8,-11.78,2.68,0,plaster);
+ const east=box('east-plaster',.17,5.55,18.8,11.78,2.68,0,plaster);
+ const innerFaces=wall=>{wall.computeWorldMatrix(true);return wall.getBoundingInfo().boundingBox;};
+ const cameraBounds={
+   minX:innerFaces(west).maximumWorld.x,maxX:innerFaces(east).minimumWorld.x,
+   minZ:innerFaces(south).maximumWorld.z,maxZ:innerFaces(north).minimumWorld.z
+ };
  for(let x=-10.8;x<=10.8;x+=3.6){box('ceiling-beam',.34,.36,19,x,5.22,0,walnut);box('north-pier',.30,5.25,.28,x,2.6,9.31,stone);box('south-pier',.30,5.25,.28,x,2.6,-9.30,stone);}
  for(let z=-8;z<=8;z+=2.8){box('crossbeam',23.3,.21,.32,0,5.16,z,wood);box('west-pier',.25,4.1,.29,-11.54,2.15,z,stone);box('east-pier',.25,4.1,.29,11.54,2.15,z,stone);}
  for(const x of [-11.45,11.45])for(const z of [-6,-2,2,6]){box('wainscot',.08,1.28,2.4,x,.72,z,walnut);box('wainscot-cap',.13,.09,2.6,x,1.42,z,wood2);}
@@ -32,8 +39,11 @@ function install(B,scene){
   }
   box('top-cornice',2.85,.19,.71,0,4.33,0,wood2,root);return root;
  }
- bookshelf(-9.95,6.9,false,1);bookshelf(-9.95,3.85,false,2);bookshelf(9.95,6.9,false,3);bookshelf(9.95,3.85,false,4);
- for(const x of [-9.95,9.95])for(const z of [3.85,6.9])obstacles.push({x,z,w:2.8,d:.75,tag:'v9-library-'+x+'-'+z});
+ const bookcases=[[-9.95,6.9,1],[9.95,6.9,3],[9.95,3.85,4]];
+ for(const [x,z,index] of bookcases){
+  bookshelf(x,z,false,index);
+  obstacles.push({x,z,w:2.8,d:.75,tag:'v9-library-'+index});
+ }
  // Classical desk finish and period objects on existing working desks.
  for(const [x,z,w,d] of [[4.7,-3.3,3.5,1.7],[-8.0,-8.05,3.8,1.9],[5.4,4,3.4,1.8],[-6,5.6,3.5,1.7]]){
   box('desk-leather',w-.23,.012,d-.19,x,1.115,z,mat('leather-'+x,'#39463a',0,.83));
@@ -131,7 +141,7 @@ function install(B,scene){
  // Fix logo reflection seen in the previous version.
  const rug=scene.getMeshByName('v8-observatory-rug');if(rug?.material?.diffuseTexture){rug.material.diffuseTexture.uScale=-1;rug.material.diffuseTexture.uOffset=1;}
  // Subtle antique workroom ventilation/hum: lighting only, no flashing effects.
- return {objects,obstacles};
+ return {objects,obstacles,cameraBounds,bookcases};
 }
 window[BNAME]={install};
 })();

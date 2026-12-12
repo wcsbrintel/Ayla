@@ -81,7 +81,7 @@
     // Hide *only* legacy furniture meshes, leaving screens, documents and
     // workstations exactly where they already exist.
     const oldMeshes=new Set(['deskTop','deskLeg','chairBase','chairPole','seat','backrest','caster',
-      'cabinet','cabinetDrawer','cabinetHandle','v9-desk-leather','v9-desk-edge','v9-desk-front',
+      'v9-desk-leather','v9-desk-edge','v9-desk-front',
       'v9-lamp-stand','v9-lamp-column','v9-lamp-shade']);
     // Absolute chair cleanup, including furniture left by a stale old scene
     // generator. Dispose only the known chair roots and their descendants.
@@ -156,7 +156,7 @@
     ];
     desks.forEach(d=>desk(...d));
     // No chairs: the workstations stay available for standing interactions.
-    // Four bookcases are upgraded in place: fluted pilasters, cornices,
+    // Bookcases are upgraded in place: fluted pilasters, cornices,
     // deeper shelves and fewer, more readable books.
     function shelf(x,z,index){
       const root=new B.TransformNode('f10-cabinetmaker-bookcase-'+index,scene);
@@ -191,31 +191,7 @@
       }
       return root;
     }
-    [[-9.95,6.9,1],[-9.95,3.85,2],[9.95,6.9,3],[9.95,3.85,4]]
-      .forEach(a=>shelf(...a));
-    // Replace the boxy filing cabinet while keeping its location and size.
-    function filingCabinet(){
-      const root=new B.TransformNode('f10-oak-filing-cabinet',scene);
-      root.position.set(-9.55,0,2.0);
-      meshBox('cabinet-carcass',2.2,1.66,.77,0,.89,0,walnutDark,root);
-      for(const sx of [-1,1]){
-        meshBox('cabinet-end-panel',.115,1.62,.81,sx*1.045,.89,0,walnut,root);
-        meshBox('inset-panel',.026,1.34,.58,sx*1.110,.91,0,walnutLight,root);
-      }
-      meshBox('cabinet-solid-top',2.39,.105,.92,0,1.755,0,walnutLight,root);
-      meshBox('cabinet-top-trim',2.27,.055,.84,0,1.683,0,walnutDark,root);
-      for(let j=0;j<3;j++){
-        const y=.45+j*.47;
-        meshBox('cabinet-drawer',1.91,.37,.07,0,y,-.402,walnut,root);
-        meshBox('drawer-inlay',1.72,.25,.026,0,y,-.451,walnutDark,root);
-        meshBox('drawer-rim',1.78,.012,.018,0,y+.155,-.46,walnutLight,root);
-        handle(root,0,y,-.477);
-      }
-      for(const sx of [-1,1]){
-        meshBox('cabinet-foot',.18,.17,.72,sx*.98,.105,0,walnutDark,root);
-      }
-    }
-    filingCabinet();
+    result.bookcases.forEach(args=>shelf(...args));
     // Upgrade the bankers' lamps without disturbing the existing lights.
     function lamp(x,z,index){
       const root=new B.TransformNode('f10-bankers-lamp-'+index,scene);
@@ -228,9 +204,6 @@
       cylinder('shade-cap',.066,.07,0,1.95,0,antiqueBrass,root);
     }
     [[5.92,-3.05,1],[-9.25,-7.89,2],[-5.15,5.25,3]].forEach(v=>lamp(...v));
-    // Existing collision footprints and interaction coordinates are unchanged;
-    // the cabinet's solid volume is the only extra blocked footprint.
-    result.obstacles.push({x:-9.55,z:2.0,w:2.33,d:.88,tag:'f10-filing-cabinet'});
     return result;
   };
 })();
