@@ -1,0 +1,109 @@
+name: Import AYLA office models (Poly Haven CC0)
+on:
+  push:
+    paths:
+      - '.github/workflows/import-ayla-office-models.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ayla-office-models-cc0
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch CC0 glTF models and exact linked textures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,pathlib,urllib.request,urllib.parse,time
+          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','vintage_stapler','binder_notebook','clipboard')
+          root=pathlib.Path('/tmp/ayla-office-ph')
+          def fetch(url):
+              for attempt in range(4):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'AYLA/2026 Poly Haven CC0 model importer'})
+                      with urllib.request.urlopen(req,timeout=110) as response:return response.read()
+                  except Exception as exc:
+                      if attempt==3:raise
+                      print('Retry',attempt,url,str(exc),flush=True)
+                      time.sleep(3*(attempt+1))
+          for name in targets:
+              files=json.loads(fetch('https://api.polyhaven.com/files/'+name))
+              versions=files['gltf']
+              resolution=next((k for k in ('1k','2k','512','4k') if k in versions),next(iter(versions)))
+              entry=versions[resolution].get('gltf') or versions[resolution].get('glb')
+              if not entry or not entry.get('url'):raise RuntimeError('No glTF URL: '+name)
+              dest=root/name
+              dest.mkdir(parents=True,exist_ok=True)
+              raw=fetch(entry['url'])
+              if raw[:4]==b'glTF':
+                  (dest/(name+'.glb')).write_bytes(raw)
+              else:
+                  (dest/(name+'.gltf')).write_bytes(raw)
+                  doc=json.loads(raw)
+                  include=entry.get('include') or {}
+                  uris={x['uri'] for field in ('buffers','images') for x in doc.get(field,[]) if x.get('uri') and not x['uri'].startswith('data:')}
+                  for uri in sorted(uris):
+                      rel=pathlib.PurePosixPath(urllib.parse.unquote(urllib.parse.urlsplit(uri).path))
+                      if rel.is_absolute() or '..' in rel.parts:raise ValueError('Invalid dependency path: '+uri)
+                      source=include.get(uri) or include.get(str(rel)) or include.get(rel.name)
+                      if not source:
+                          source=next((v for k,v in include.items() if k.endswith('/'+str(rel)) or k.endswith('/'+rel.name)),None)
+                      if not source or not source.get('url'):raise ValueError('Missing glTF dependency: '+name+' '+uri)
+                      file=dest.joinpath(*rel.parts)
+                      file.parent.mkdir(parents=True,exist_ok=True)
+                      file.write_bytes(fetch(source['url']))
+              print('Downloaded',name,resolution,flush=True)
+          PY
+      - name: Convert and validate self-contained GLB files
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global @gltf-transform/cli@4
+          mkdir -p assets/props/polyhaven
+          for dir in /tmp/ayla-office-ph/*; do
+            name="$(basename "$dir")"
+            if [ -f "$dir/$name.glb" ]; then
+              cp "$dir/$name.glb" "assets/props/polyhaven/$name.glb"
+            else
+              gltf-transform copy "$dir/$name.gltf" "assets/props/polyhaven/$name.glb"
+            fi
+          done
+          python3 - <<'PY'
+          import json,pathlib,struct
+          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','vintage_stapler','binder_notebook','clipboard')
+          for name in names:
+              p=pathlib.Path('assets/props/polyhaven')/(name+'.glb')
+              data=p.read_bytes()
+              magic,version,total=struct.unpack_from('<4sII',data)
+              if magic!=b'glTF' or version!=2 or total!=len(data):raise RuntimeError('Bad GLB: '+name)
+              json_size,json_type=struct.unpack_from('<II',data,12)
+              if json_type!=0x4e4f534a or not json.loads(data[20:20+json_size]).get('meshes'):raise RuntimeError('No geometry: '+name)
+              print('Verified',p.name,len(data),'bytes')
+          PY
+      - name: Publish verified assets to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'AYLA Poly Haven office importer'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/props/polyhaven/*.glb
+          if ! git diff --cached --quiet; then
+            git commit -m 'Bundle eight CC0 Poly Haven office and stationery models'
+            for attempt in 1 2 3 4; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 5
+            done
+            exit 1
+          fi
