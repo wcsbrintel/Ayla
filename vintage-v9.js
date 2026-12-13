@@ -16,8 +16,10 @@ function install(B,scene){
  // Director's office: a real opening in the south wall, not a door painted over plaster.
  const doorwayX=4.95,openingWidth=2.12,wallHalf=11.85,wallTop=5.455,openingTop=3.56;
  const leftEdge=doorwayX-openingWidth/2,rightEdge=doorwayX+openingWidth/2;
+ let south=null;
  for(const [start,end] of [[-wallHalf,leftEdge],[rightEdge,wallHalf]]){
-   box('south-plaster-segment',end-start,5.55,.17,(start+end)/2,2.68,-9.53,plaster);
+   const segment=box('south-plaster-segment',end-start,5.55,.17,(start+end)/2,2.68,-9.53,plaster);
+   if(!south)south=segment;
  }
  box('south-plaster-lintel',openingWidth,wallTop-openingTop,.17,doorwayX,(wallTop+openingTop)/2,-9.53,plaster);
  const west=box('west-plaster',.17,5.55,18.8,-11.78,2.68,0,plaster);
