@@ -22,8 +22,8 @@ jobs:
           import json, struct, urllib.request, pathlib, subprocess
           plan=[
               ('businessman','businessman-rigged.glb'),
-              ('casual-woman','casual-woman-rigged.glb'),
-              ('casual-man','casual-man-rigged.glb')
+              ('woman','woman-rigged.glb'),
+              ('man','man-rigged.glb')
           ]
           target=pathlib.Path('assets/characters')
           target.mkdir(parents=True,exist_ok=True)
@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
           git config user.name 'AYLA character integration'
           git config user.email 'actions@users.noreply.github.com'
-          git add assets/characters/businessman-rigged.glb assets/characters/casual-woman-rigged.glb assets/characters/casual-man-rigged.glb
+          git add assets/characters/businessman-rigged.glb assets/characters/woman-rigged.glb assets/characters/man-rigged.glb
           if ! git diff --cached --quiet; then
             git commit -m 'Import animated Winston Clara and Theo avatar assets from Grab3D'
             git push origin HEAD:main
