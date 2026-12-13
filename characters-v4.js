@@ -32,7 +32,7 @@
       pack:'#555144', straps:'#676257', boots:'#36312b', bootSole:'#1b1e1d', trim:'#83765e'
     } : {
       skin:'#bb8168', skinShadow:'#995e4e', lip:'#925f56', eye:'#f3e8db', iris:'#6f5140',
-      hair:'#29211f', hairDeep:'#151516', beard:'#322a28',
+      hair:'#d4ae61', hairDeep:'#92703c', beard:'#322a28',
       coat:'#27403e', coatLight:'#35524a', coatDark:'#1b3233',
       shirt:'#6c7568', shirtShade:'#495c50', pants:'#292c2f', pantsLight:'#3a3c3d',
       pack:'#646352', straps:'#686b5c', boots:'#39342c', bootSole:'#1d2222', trim:'#6e6653'
