@@ -1,0 +1,57 @@
+name: Importar modelo Jungle Explorer de Ayla
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/import-jungle-explorer.yml'
+permissions:
+  contents: write
+concurrency:
+  group: ayla-jungle-asset
+  cancel-in-progress: false
+jobs:
+  import-jungle-explorer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download licensed rigged GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/characters
+          curl -fL --retry 4 --retry-all-errors --connect-timeout 25 --max-time 200 \
+            -A 'Mozilla/5.0 AYLA 3D Integration' \
+            'https://grab3d.com/dl/jungle-explorer-rigged/jungle-explorer-rigged.glb' \
+            -o assets/characters/jungle-explorer-rigged.glb
+      - name: Inspect GLB skeleton animation groups and mesh
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,struct
+          from pathlib import Path
+          p=Path('assets/characters/jungle-explorer-rigged.glb')
+          with p.open('rb') as f:
+              magic,version,total,jlen,jtype=struct.unpack('<4sIIII',f.read(20))
+              if magic!=b'glTF' or version!=2 or total!=p.stat().st_size or jtype!=0x4e4f534a:
+                  raise SystemExit('Invalid GLB header or size')
+              g=json.loads(f.read(jlen))
+          anim=[a.get('name','') for a in g.get('animations',[])]
+          print('Model bytes:',total,'meshes:',len(g.get('meshes',[])),
+                'skins:',len(g.get('skins',[])),'animations:',anim)
+          if not g.get('skins') or not g.get('animations'):
+              raise SystemExit('Expected rigged Jungle Explorer with animation clips')
+          if not any('walk' in a.lower() for a in anim):
+              raise SystemExit('No walking animation clip')
+          PY
+      - name: Store original CC0 asset locally in AYLA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'AYLA asset integration'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/characters/jungle-explorer-rigged.glb
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add CC0 Jungle Explorer rigged Ayla character asset'
+            git push origin HEAD:main
+          fi
