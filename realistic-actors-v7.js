@@ -189,17 +189,91 @@
       active.speedRatio=speed;
       current=action;
     }
-    // Grab3D's rigged Jungle Explorer includes Walk and Run, but no Idle clip.
-    // Freeze the imported skeleton at a standing point of Walk while stationary;
-    // do not run the motion cycle when no directional input is supplied.
+    // The Jungle Explorer ships with Walk/Run but no authored Idle clip.
+    // Build a relaxed standing pose by averaging the joint transforms across
+    // an entire walking cycle. The mirrored gait cancels out: no frozen stride.
+    function makeExplorerIdle(){
+      const walk=stages.get('walk');
+      if(!walk||!B.Animation||!B.AnimationGroup)return false;
+      const tracks=walk.targetedAnimations||[];
+      if(!tracks.length)return false;
+      const slices=32,frames=[];
+      const from=walk.from,to=walk.to;
+      if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from)return false;
+      const sample=ta=>{
+        const path=String(ta.animation?.targetProperty||'').split('.');
+        let v=ta.target;
+        for(const segment of path){v=v?.[segment];}
+        if(typeof v==='number'&&Number.isFinite(v))return v;
+        if(!v||typeof v.x!=='number'||typeof v.y!=='number')return null;
+        if(typeof v.w==='number')return [v.x,v.y,v.z,v.w];
+        if(typeof v.z==='number')return [v.x,v.y,v.z];
+        return [v.x,v.y];
+      };
+      const totals=tracks.map(()=>({sum:null,ref:null,count:0}));
+      walk.stop();walk.reset();
+      walk.start(true,1,from,to,false);
+      for(let i=0;i<slices;i++){
+        const frame=from+(to-from)*(i+.5)/slices;
+        frames.push(frame);
+        walk.goToFrame(frame);
+        for(let k=0;k<tracks.length;k++){
+          const value=sample(tracks[k]),data=totals[k];
+          if(value===null)continue;
+          if(data.sum===null){
+            data.sum=Array.isArray(value)?value.map(()=>0):0;
+            data.ref=Array.isArray(value)?value.slice():value;
+          }
+          if(Array.isArray(value)!==Array.isArray(data.sum))continue;
+          if(Array.isArray(value)){
+            // Quaternions have equivalent q and -q signs. Keep them aligned
+            // before averaging to prevent arm and leg rotation artifacts.
+            const q=value.length===4;
+            const dot=q?value.reduce((n,x,j)=>n+x*data.ref[j],0):1;
+            const sign=dot<0?-1:1;
+            for(let j=0;j<value.length;j++)data.sum[j]+=sign*value[j];
+          }else data.sum+=value;
+          data.count++;
+        }
+      }
+      walk.stop();
+      const idle=new B.AnimationGroup('Ayla-JungleExplorer-Idle',scene);
+      let channels=0;
+      for(let k=0;k<tracks.length;k++){
+        const ta=tracks[k],item=totals[k],source=ta.animation;
+        if(!item.count||!source||!source.targetProperty)continue;
+        const avg=Array.isArray(item.sum)?item.sum.map(x=>x/item.count):item.sum/item.count;
+        let value=avg;
+        if(Array.isArray(avg)){
+          if(avg.length===4){
+            const norm=Math.hypot(...avg);
+            if(norm<1e-7)continue;
+            value=new B.Quaternion(...avg.map(x=>x/norm));
+          }else if(avg.length===3)value=new B.Vector3(...avg);
+          else if(avg.length===2)value=new B.Vector2(...avg);
+          else continue;
+        }
+        const anim=new B.Animation('AylaIdle-'+k,source.targetProperty,source.framePerSecond||30,
+          source.dataType,B.Animation.ANIMATIONLOOPMODE_CYCLE);
+        anim.setKeys([{frame:0,value},{frame:1,value:value?.clone?value.clone():value}]);
+        idle.addTargetedAnimation(anim,ta.target);
+        channels++;
+      }
+      if(!channels){idle.dispose();return false;}
+      stages.set('idle',idle);
+      actor.hasNaturalIdle=true;
+      return true;
+    }
     function poseExplorerIdle(){
+      if(stages.has('idle')){play('Idle');return;}
+      // Fallback if a malformed asset prevents extracting the joint tracks.
+      // Avoid the formerly used 15% phase, which left a wide walking stride.
       const walk=stages.get('walk');
       if(!walk)return;
       if(active)active.stop();
-      walk.stop();
-      walk.reset();
+      walk.stop();walk.reset();
       walk.start(true,1,walk.from,walk.to,false);
-      walk.goToFrame(walk.from+(walk.to-walk.from)*0.15);
+      walk.goToFrame(walk.from+(walk.to-walk.from)*0.5);
       walk.pause();
       active=walk;
       current='Idle';
@@ -322,8 +396,11 @@
         if(!(stages.get('walk').targetedAnimations||[]).length){
           throw new Error('Original walking animation has no tracks');
         }
-        if(isJungleExplorer)poseExplorerIdle();
-        else play('Idle');
+        if(isJungleExplorer){
+          try{makeExplorerIdle();}
+          catch(error){console.warn('[AYLA] Natural standing pose unavailable:',error);}
+          poseExplorerIdle();
+        }else play('Idle');
         // A successful HTTP request does not guarantee a drawable WebGL avatar.
         // Check that at least one textured mesh survived wardrobe filtering
         // and compiled its Babylon material before hiding the local model.
