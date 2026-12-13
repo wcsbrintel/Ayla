@@ -1047,7 +1047,9 @@
     }
     window.AYLAChristmasTree={status:'loading',position:{x:treeX,z:treeZ}};
     loadChristmasTree().catch(err=>console.warn('[AYLA] Christmas tree:',err));
+    const polyhavenFurniture=window.AYLAPolyhavenFurniture?.install(B,scene);
     navigation=window.AYLANavigationV8.create([...room.obstacles,...historic.obstacles,
+      ...(polyhavenFurniture?.obstacles||[]),
       {x:9.37,z:.6,w:1.30,d:1.13,tag:'pec-man-arcade'},
       {x:treeX,z:treeZ,w:1.36,d:1.27,tag:'christmas-tree'}]);
     crowd=window.AYLACrowdV9.create(B,scene,navigation,ayla,winston,()=>playerActive&&!activePanel&&!cinematicPending,()=>lang,surubim.collider);
