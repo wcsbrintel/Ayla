@@ -1,0 +1,32 @@
+name: AYLA three-game arcade integration tests
+on:
+  push:
+    paths:
+      - '.github/workflows/ayla-arcade-games.yml'
+      - 'tests/ayla-arcade-games-browser.cjs'
+      - 'arcade-hub.js'
+      - 'arcade-suite.css'
+      - 'fetris.js'
+      - 'jiboia.js'
+      - 'pec-man.js'
+      - 'game.js'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-three-games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - run: npm install --no-save --no-package-lock puppeteer-core@24
+      - name: Test game choice, gameplay and persisted sessions in Chromium
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/ayla-arcade-http.log 2>&1 &
+          sleep 2
+          timeout --signal=TERM 110s node tests/ayla-arcade-games-browser.cjs
