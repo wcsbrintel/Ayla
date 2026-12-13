@@ -52,6 +52,10 @@
     ctx.fillStyle='#e9dfc4';ctx.font='bold 65px Georgia, serif';ctx.textAlign='center';
     ctx.fillText('C. Winston',384,110);
     ctx.fillStyle='#b8d6ad';ctx.font='48px Georgia, serif';ctx.fillText('Diretor',384,187);tex.update();
+    // The visible side of the plaque is the plane's reverse face.
+    // Mirror only its UVs to make the inscription read left-to-right from the hall.
+    tex.uScale=-1;
+    tex.uOffset=1;
     const plaque=B.MeshBuilder.CreatePlane('winston-office-nameplate',{width:1.34,height:.45},scene);
     plaque.position.set(.93,2.30,.104);plaque.parent=hinge;
     const signMat=new B.StandardMaterial('winston-office-sign-material',scene);
