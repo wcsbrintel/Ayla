@@ -161,7 +161,7 @@
     actor.animationClips=()=>[...stages].map(([key,group])=>({key,name:group.name,tracks:group.targetedAnimations?.length||0}));
     actor.currentAnimation=()=>active?.name||null;
     const name = cfg.name || (cfg.isWinston ? 'Winston' : 'Ayla');
-    const isJungleExplorer=name==='Ayla'&&cfg.asset==='jungle-explorer-rigged.glb';
+    const isWalkRunOnly=(name==='Ayla'&&cfg.asset==='jungle-explorer-rigged.glb') || ['businessman-rigged.glb','woman-rigged.glb','man-rigged.glb'].includes(cfg.asset);
     actor.visualVersion = '0.7';
     actor.characterType = 'rigged-textured';
     actor.isRiggedReady = ()=>ready;
@@ -178,7 +178,7 @@
     function play(action,speed=1){
       const group=clipFor(action);
       if(!group)return;
-      if(active!==group || group.isPlaying===false || (isJungleExplorer && current==='Idle')){
+      if(active!==group || group.isPlaying===false || (isWalkRunOnly && current==='Idle' && action!=='Idle')){
         if(active && active!==group)active.stop();
         group.stop();
         group.reset();
@@ -281,7 +281,7 @@
     actor.animate=function(dt,moving,sprint,now){
       if(!ready){if(forceLocal)origAnimate(dt,moving,sprint,now);return;}
       let next='Idle';
-      if(isJungleExplorer){
+      if(isWalkRunOnly){
         if(!moving){
           if(current!=='Idle')poseExplorerIdle();
           return;
@@ -388,7 +388,7 @@
           const key=normalizeClip(label);
           if(key && !stages.has(key))stages.set(key,group);
         }
-        if(!stages.has('idle')&&!isJungleExplorer)throw new Error('Idle animation missing');
+        if(!stages.has('idle')&&!isWalkRunOnly)throw new Error('Idle animation missing');
         if(!stages.has('walk')){
           console.warn('[AYLA] Walk clip not found for',name,'available clips:',actor.animationClips());
           throw new Error('Original walking animation is missing');
@@ -396,7 +396,7 @@
         if(!(stages.get('walk').targetedAnimations||[]).length){
           throw new Error('Original walking animation has no tracks');
         }
-        if(isJungleExplorer){
+        if(isWalkRunOnly){
           try{makeExplorerIdle();}
           catch(error){console.warn('[AYLA] Natural standing pose unavailable:',error);}
           poseExplorerIdle();
@@ -427,8 +427,8 @@
         // The rig and its shaders are ready; make the visibility swap atomically.
         ready=true;
         actor.riggedAsset=asset;
-        if(isJungleExplorer)actor.characterType='jungle-explorer-rigged';
-        actor.characterType=isJungleExplorer?'jungle-explorer-rigged':'rigged-textured';
+        if(isWalkRunOnly)actor.characterType='custom-rigged-walk-run';
+        actor.characterType=isWalkRunOnly?'custom-rigged-walk-run':'rigged-textured';
         legacyMeshes.forEach(m=>m.setEnabled(false));
         setStatus(name,'ready',{asset,source:library});
         document.dispatchEvent(new CustomEvent('ayla-character-ready',{detail:{name,asset,source:library}}));
