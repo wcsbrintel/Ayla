@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="missions-v2.css?v=6.4.0">
   <link rel="stylesheet" href="pec-man.css?v=1.0.1">
   <link rel="stylesheet" href="mission6.css?v=6.4.0">
+  <link rel="stylesheet" href="winston-office-v1.css?v=1.0.0">
 </head>
 <body>
   <div id="app">
@@ -207,6 +208,23 @@
       <div class="promotion-actions"><button id="promotionArchive" class="primary-button" type="button">VOLTAR ÀS MISSÕES</button><button id="promotionRoom" class="ghost-button" type="button">CONTINUAR NA CENTRAL</button></div></div>
     </section>
 
+    <section id="winstonOfficeScreen" class="winston-office-screen hidden" role="region" aria-label="Escritório do diretor C. Winston">
+      <header class="winston-office-bar">
+        <div><span class="winston-office-kicker">AYLA / DIRETORIA</span>
+          <h2 id="winstonOfficeTitle">ESCRITÓRIO DE C. WINSTON</h2>
+          <p id="winstonOfficeSubtitle">Diretoria · Investigação e Inteligência</p></div>
+        <button id="winstonOfficeBack" type="button" class="winston-office-back">← VOLTAR À CENTRAL</button>
+      </header>
+      <div class="winston-office-stage">
+        <iframe id="winstonOfficeViewer" title="Ambiente tridimensional do escritório de C. Winston"
+          allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen
+          loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <span id="winstonOfficeLoading" class="winston-office-loading" role="status">Carregando o escritório tridimensional…</span>
+      </div>
+      <footer class="winston-office-footer"><span id="winstonOfficeFallback">Se a visualização não abrir, acesse o modelo original.</span>
+        <a id="winstonOfficeOriginal" target="_blank" rel="noopener noreferrer" href="https://sketchfab.com/3d-models/boss-office-60s-d38398aa39cd44d9b8a36893dad8b928">VER NO SKETCHFAB</a>
+      </footer>
+    </section>
     <section id="helpScreen" class="modal-backdrop hidden"><div class="help-card"><button class="close-panel" data-close>✕</button><div class="eyebrow">AYLA / HELP</div><h2 data-t="controls">CONTROLES</h2><div class="help-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-t="move">Mover Ayla</span></div><div class="help-row"><kbd>↔</kbd><span data-t="camera">Arraste para girar a câmera</span></div><div class="help-row"><kbd>E</kbd><span data-t="interact">Interagir com objetos e personagens</span></div><div class="help-row"><kbd>C</kbd><span>Camera / close inspection</span></div><div class="help-row"><kbd>ESC</kbd><span data-t="close">Fechar painéis</span></div><button class="primary-button" data-close><span data-t="understood">ENTENDI</span> →</button></div></section>
 
     <div id="engineError" class="engine-error hidden">3D engine unavailable. Check your connection and reload.</div>
@@ -235,7 +253,8 @@
   <script src="missions-v2.js?v=6.0.1"></script>
   <script src="pec-man.js?v=1.1.1"></script>
   <script src="surubim.js?v=2.0.0"></script>
-  <script src="game.js?v=6.4.3"></script>
+  <script src="winston-office-v1.js?v=1.0.0"></script>
+  <script src="game.js?v=6.4.4"></script>
   <script type="module" src="restricted-terminal.js?v=1.3.1"></script>
 
 </body>
