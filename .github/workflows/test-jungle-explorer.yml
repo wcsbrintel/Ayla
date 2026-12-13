@@ -1,0 +1,28 @@
+name: Testar Jungle Explorer como Ayla
+on:
+  push:
+    paths:
+      - '.github/workflows/test-jungle-explorer.yml'
+      - 'tests/jungle-explorer-browser.cjs'
+      - 'assets/characters/jungle-explorer-rigged.glb'
+      - 'realistic-actors-v7.js'
+      - 'game.js'
+      - 'index.html'
+permissions:
+  contents: read
+jobs:
+  verify-jungle-explorer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - run: npm install --no-save --no-package-lock puppeteer-core@24
+      - name: Test rigged Ayla in the actual game scene
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/ayla-jungle-test.log 2>&1 &
+          sleep 2
+          timeout --signal=TERM 105s node tests/jungle-explorer-browser.cjs
