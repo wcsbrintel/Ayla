@@ -257,7 +257,7 @@ function install(B,scene){
     type:'stationery',x:p.x,y:1.13,z:p.z,w:p.w,h:p.h,d:p.d,slug:p.slug})));
 
   tasks.push(load({id:'coffee-seating',slug:'outdoor_table_chair_set_01',type:'seating',
-    x:-8.65,y:0,z:1.75,w:2.0,d:1.75,h:.79}));
+    x:-7.45,y:0,z:1.75,w:2.0,d:1.75,h:.79}));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
   tasks.push(load({id:'coffee-cart',slug:'CoffeeCart_01',type:'cart',
     x:-10.15,y:0,z:1.6,w:2.30,h:2.8,d:1.44}));
@@ -269,7 +269,7 @@ function install(B,scene){
     x:9.75,y:0,z:7.45,w:.86,h:1.55,d:.86,max:1.1}));
   obstacles.push(
     {x:-10.15,z:1.6,w:2.30,d:1.44,tag:'central-coffee-cart'},
-    {x:-8.65,z:1.75,w:2.0,d:1.75,tag:'central-coffee-seating'},
+    {x:-7.45,z:1.75,w:2.0,d:1.75,tag:'central-coffee-seating'},
     {x:-.3,z:7.4,w:2.3,d:1.05,tag:'central-sofa'},
     {x:-10.6,z:7.7,w:.86,d:.86,tag:'central-plant-west'},
     {x:9.75,z:7.45,w:.86,d:.86,tag:'central-plant-east'}
