@@ -1,0 +1,19 @@
+name: AYLA Mission 7 smoke tests
+on:
+  push:
+    paths:
+      - '.github/workflows/ayla-mission7-smoke.yml'
+      - 'tests/ayla-mission7-smoke.cjs'
+      - 'mission7.js'
+      - 'mission7.css'
+      - 'missions-v2.js'
+      - 'game.js'
+      - 'index.html'
+  workflow_dispatch:
+jobs:
+  mission7-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify mission 7 narrative and saved progress
+        run: node tests/ayla-mission7-smoke.cjs
