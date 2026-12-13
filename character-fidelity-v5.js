@@ -66,8 +66,8 @@
     }
     const skin = material('highlight',winston?'#b98c75':'#c78d76',.77);
     const shadow = material('contour',winston?'#876957':'#9a6254',.94);
-    const hair = material('hair',winston?'#888782':'#201c1c',.91);
-    const lighterHair = material('hair-hi',winston?'#aaa8a0':'#3e302c',.9);
+    const hair = material('hair',winston?'#888782':'#c8a05a',.91);
+    const lighterHair = material('hair-hi',winston?'#aaa8a0':'#ebca82',.9);
     const seam = material('thread',winston?'#64716e':'#658275',.96);
     const brass = material('metal','#848c7f',.42);
     const fabric = material('webbing',winston?'#4b5851':'#4a5b51',.98);
