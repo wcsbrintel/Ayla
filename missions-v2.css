@@ -346,3 +346,20 @@
     margin-bottom:13px;
   }
 }
+
+/* The mission archive uses the same non-mirrored original emblem as loading. */
+.mission-select-top .mission-brand-emblem{
+  display:block;
+  width:36px;
+  height:38px;
+  object-fit:contain;
+  flex:0 0 auto;
+  transform:none!important;
+  filter:none!important;
+}
+.mission-select-top .brand{display:flex;align-items:center;gap:10px;letter-spacing:normal}
+.mission-select-top .brand>span{letter-spacing:-.07em}
+@media(max-width:560px){
+  .mission-select-top .mission-brand-emblem{width:29px;height:31px}
+  .mission-select-top .brand{gap:7px}
+}
