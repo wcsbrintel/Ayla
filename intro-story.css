@@ -186,3 +186,117 @@
  #introScreen .intro-story-row--last .intro-panel--operations .intro-frame-photo{width:150vw!important;min-width:150vw!important;height:530px!important;top:-300px;left:0}
  #introScreen .intro-mission{background:#071414!important}
 }
+
+
+/* AYLA 1.5.1 — responsive story, native image crops and taskbar-safe CTA.
+   The artwork is divided into seven independent panels on touch screens.
+   Existing panel text and mission button stay inside scrollable content. */
+#introScreen.intro-screen{
+  height:100%;
+  max-height:100dvh;
+  overscroll-behavior-y:contain;
+}
+@media (min-width:801px) and (max-height:850px){
+  #introScreen.intro-screen{overflow-y:auto;overflow-x:hidden;}
+  #introScreen .intro-top{position:sticky;top:0;z-index:25;}
+  #introScreen .intro-storyboard{
+    --intro-stage-height:max(690px,calc(100dvh - clamp(62px,8.3vh,86px)));
+    flex:0 0 auto;
+    min-height:var(--intro-stage-height);
+    height:var(--intro-stage-height);
+  }
+  #introScreen .intro-mission{padding-bottom:clamp(28px,4vh,44px);}
+  #introScreen #nextIntro{min-height:48px;flex-shrink:0;}
+}
+@media (max-width:800px){
+  #introScreen.intro-screen{
+    display:block;
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  #introScreen .intro-top{
+    position:sticky;
+    top:0;
+    height:auto;
+    min-height:60px;
+    padding:12px 16px;
+    z-index:25;
+  }
+  #introScreen .intro-storyboard{
+    display:flex!important;
+    flex-direction:column;
+    gap:0;
+    height:auto;
+    min-height:0;
+    overflow:visible;
+    background:#071210!important;
+    flex:none;
+  }
+  #introScreen .intro-story-row,
+  #introScreen .intro-story-row--first,
+  #introScreen .intro-story-row--second,
+  #introScreen .intro-story-row--last{
+    display:contents!important;
+  }
+  #introScreen .intro-panel{
+    display:block;
+    width:100%;
+    height:clamp(218px,59vw,350px);
+    min-height:218px;
+    flex:0 0 auto;
+    overflow:hidden;
+    border:0!important;
+    border-bottom:3px solid #e9f0ea!important;
+    background:#071712!important;
+  }
+  #introScreen .intro-frame-photo[data-mobile-crop="ready"]{
+    position:absolute!important;
+    inset:0!important;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    object-fit:cover!important;
+    object-position:center center!important;
+    transform:none!important;
+  }
+  #introScreen .intro-panel--operations{
+    height:clamp(258px,75vw,420px);
+  }
+  #introScreen .intro-caption{
+    left:15px;right:15px;bottom:14px;
+    max-width:calc(100% - 30px);
+    font-size:clamp(12px,3.2vw,16px);
+    line-height:1.35;
+  }
+  #introScreen .intro-mission{
+    display:flex;
+    width:100%;
+    flex:0 0 auto;
+    min-height:0;
+    padding:22px 20px calc(28px + env(safe-area-inset-bottom,0px));
+    gap:20px;
+    background:linear-gradient(140deg,#091c1d,#031014)!important;
+  }
+  #introScreen .intro-mission h2{font-size:clamp(23px,5vw,30px);}
+  #introScreen .intro-mission p{font-size:clamp(13px,3.5vw,16px);}
+  #introScreen #nextIntro{
+    display:flex;
+    position:relative;
+    width:100%;
+    max-width:none;
+    min-height:50px;
+    margin-top:8px;
+    flex:0 0 auto;
+  }
+}
+@media (max-width:560px){
+  #introScreen .intro-brand strong{font-size:clamp(11px,3vw,14px);white-space:normal;}
+  #introScreen .intro-brand-divider{display:none;}
+  #introScreen #skipIntro{font-size:11px;}
+}
