@@ -52,13 +52,20 @@ jobs:
               model_path.write_bytes(data)
               gltf=json.loads(data)
               resources=[o['uri'] for kind in ('buffers','images') for o in gltf.get(kind,[]) if o.get('uri') and not o['uri'].startswith('data:')]
-              # glTF resources use paths relative to the source .gltf, including subfolders.
+              # Poly Haven serves dependencies from distinct CDNs; the API's
+              # include map is authoritative, not URL resolution against .gltf.
+              included=format_entry.get('include') or {}
               for uri in sorted(set(resources)):
                   rel=pathlib.PurePosixPath(urllib.parse.unquote(urllib.parse.urlsplit(uri).path))
                   if rel.is_absolute() or '..' in rel.parts:raise RuntimeError('Unsafe glTF resource path: '+uri)
                   target=dest.joinpath(*rel.parts)
                   target.parent.mkdir(parents=True,exist_ok=True)
-                  target.write_bytes(fetch(urllib.parse.urljoin(url,uri)))
+                  entry=included.get(uri) or included.get(str(rel)) or included.get(rel.name)
+                  if not entry:
+                      entry=next((v for k,v in included.items() if k.endswith('/'+str(rel)) or k.endswith('/'+rel.name)),None)
+                  if not entry or not entry.get('url'):
+                      raise RuntimeError('Missing API dependency for '+name+': '+uri)
+                  target.write_bytes(fetch(entry['url']))
               print(name,'resolution',resolution,'linked resources',len(resources),'gltf bytes',len(data),flush=True)
           PY
       - name: Convert to self-contained GLB
