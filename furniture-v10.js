@@ -156,42 +156,7 @@
     ];
     desks.forEach(d=>desk(...d));
     // No chairs: the workstations stay available for standing interactions.
-    // Bookcases are upgraded in place: fluted pilasters, cornices,
-    // deeper shelves and fewer, more readable books.
-    function shelf(x,z,index){
-      const root=new B.TransformNode('f10-cabinetmaker-bookcase-'+index,scene);
-      root.position.set(x,0,z);
-      const w=2.65,h=4.32;
-      meshBox('solid-back',w-.08,4.06,.13,0,2.13,.27,walnutDark,root);
-      for(const sx of [-1,1]){
-        meshBox('carved-upright',.16,4.05,.67,sx*1.28,2.11,0,walnut,root);
-        for(let q=0;q<3;q++)meshBox('vertical-fluting',.017,3.95,.045,sx*(1.24-q*.045),2.1,-.32,walnutLight,root);
-      }
-      meshBox('kick-plinth',w+.12,.20,.74,0,.12,0,walnutDark,root);
-      meshBox('plinth-moulding',w+.20,.055,.77,0,.22,0,walnutLight,root);
-      for(let layer=0;layer<5;layer++){
-        let y=.51+layer*.72;
-        meshBox('shelf-solid',w-.17,.085,.62,0,y,0,walnut,root);
-        meshBox('shelf-lip',w-.17,.045,.040,0,y+.001,-.32,walnutLight,root);
-        let offset=-1.13, k=0;
-        while(offset<1.05){
-          let bw=.105+(((k*37+index*13)%7)*.008),bh=.38+(((k*5+layer*7+index)%8)*.023);
-          const mid=offset+bw/2;
-          const material=bookCovers[(k+index*3+layer)%bookCovers.length];
-          meshBox('hardbound-volume',bw,bh,.37,mid,y+.05+bh/2,-.035,material,root);
-          if(k%3===0){
-            meshBox('gold-foil-label',bw*.67,.018,.008,mid,y+.09+bh*.46,-.228,antiqueBrass,root);
-            meshBox('book-gilt-band',bw*.67,.011,.009,mid,y+.09+bh*.32,-.228,brassShadow,root);
-          }
-          offset+=bw+.025;k++;
-        }
-      }
-      for(let c=0;c<3;c++){
-        meshBox('tiered-crown',w+.18+c*.12,.075,.72+c*.035,0,4.15+c*.07,0,c%2?walnutLight:walnut,root);
-      }
-      return root;
-    }
-    result.bookcases.forEach(args=>shelf(...args));
+    // Do not rebuild any bookcases: all shelves have been removed from the Central.
     // Upgrade the bankers' lamps without disturbing the existing lights.
     function lamp(x,z,index){
       const root=new B.TransformNode('f10-bankers-lamp-'+index,scene);
