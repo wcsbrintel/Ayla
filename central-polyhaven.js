@@ -86,10 +86,13 @@ function install(B,scene){
       const sy=(spec.h||spec.max||.5)/Math.max(before.dy,.001);
       const sz=(spec.d||spec.max||.5)/Math.max(before.dz,.001);
       let scale=Math.min(sx,sy,sz);
-      if(spec.type==='table')scale=Math.min(sx,sz,(spec.h||1.12)/before.dy);
+      if(spec.type==='table')scale=Math.min(sx,sz);
       if(spec.type==='wall')scale=Math.min(sx,sy,sz);
       if(!Number.isFinite(scale)||scale<=0){c.dispose();root.dispose();throw Error('Invalid scale');}
       root.scaling.setAll(scale);
+      // WoodenTable_01 is a coffee table. Raise its vertical scale to the existing
+      // 1.12 m workstation surface, keeping laptops and clickable screens aligned.
+      if(spec.type==='table')root.scaling.y=(spec.h||1.12)/before.dy;
       root.rotation.y=spec.yaw||0;
       // Get transformed world-space extents (including rotation) before translating.
       const after=bounds(meshes);
