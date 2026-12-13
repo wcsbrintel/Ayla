@@ -16,6 +16,29 @@ const puppeteer=require('puppeteer-core');
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:35000});
   await page.waitForFunction(()=>window.AYLAMissionSix&&window.AYLAMissionsV2&&window.AYLAPecMan&&document.querySelector('#missionPlay6'),{timeout:65000});
   await page.waitForFunction(()=>!document.getElementById('startScreen').classList.contains('hidden'),{timeout:45000});
+  // The user-supplied cabinet must have loaded, and the original interaction
+  // surface must remain available even after hiding the procedural meshes.
+  await page.waitForFunction(()=>{
+    const s=window.BABYLON?.EngineStore?.LastCreatedScene;
+    return s?.getTransformNodeByName('pec-man-original-glb-root') &&
+           s.getMeshByName('pec-man-arcade-display')?.parent?.name==='pec-man-original-glb-root';
+  },{timeout:55000});
+  const cabinet=await page.evaluate(()=>{
+    const s=window.BABYLON.EngineStore.LastCreatedScene;
+    const cabinet=s.getTransformNodeByName('pec-man-original-glb-root');
+    const body=s.meshes.find(m=>/arcade-machine_body/i.test(m.name));
+    const display=s.getMeshByName('pec-man-arcade-display');
+    const old=s.getMeshByName('pec-man-upper-housing');
+    const proxy=s.getMeshByName('interaction-target-pecman');
+    const root=s.getTransformNodeByName('pec-man-arcade-cabinet');
+    if(!cabinet||!body?.isEnabled(true)||body.getTotalVertices()<10)throw Error('New 3D arcade cabinet is not visible');
+    if(!display?.isEnabled(true)||display.parent!==cabinet)throw Error('PEC MAN display not mounted on GLB cabinet');
+    if(old?.isEnabled(true))throw Error('Old procedural cabinet still visible');
+    if(!proxy?.isPickable||proxy.metadata?.interaction!=='pecman')throw Error('PEC MAN interaction lost');
+    if(root?.metadata?.arcadeModel!=='assets/props/arcade-machine.glb')throw Error('GLB was not activated');
+    return {bodyVertices:body.getTotalVertices(),display:display.name,interactive:true};
+  });
+  console.log('ARCADE_MACHINE_GLB_VISIBLE',JSON.stringify(cabinet));
   const result=await page.evaluate(async()=>{
    const missions=window.AYLAMissionsV2;
    const six=window.AYLAMissionSix;
