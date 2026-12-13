@@ -49,3 +49,17 @@
 @media (max-width:760px) {
   .surubim-subtitle { bottom:max(26%, 190px); }
 }
+
+
+/* Focus mode: NPC captions are never rendered over evidence, Winston or
+   either Observatory terminal, including transitions. */
+#app:has(#dialogScreen:not(.hidden)) #npcDialogue,
+#app:has(#terminalScreen:not(.hidden)) #npcDialogue,
+#app:has(#restrictedScreen:not(.hidden)) #npcDialogue,
+#app:has(#boardScreen:not(.hidden)) #npcDialogue,
+#app:has(#mapScreen:not(.hidden)) #npcDialogue,
+#app:has(#reportScreen:not(.hidden)) #npcDialogue,
+#app:has(#cinematicCue:not(.hidden)) #npcDialogue,
+#app:has(#renderCanvas.panel-active) #npcDialogue {
+  display:none!important;
+}
