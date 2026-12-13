@@ -1,6 +1,6 @@
 /* AY-007 — jaguar wildlife crime investigation / separate case UI */
 .mission-choice-art-seven{
- background:linear-gradient(0deg,rgba(5,19,15,.95),rgba(5,19,15,.05) 65%),url('assets/posters/onca-pintada.webp'),linear-gradient(145deg,#3f4831,#17291e 55%,#081613);
+ background:linear-gradient(0deg,rgba(5,19,15,.95),rgba(5,19,15,.05) 65%),url('assets/posters/panthera-onca.webp'),linear-gradient(145deg,#3f4831,#17291e 55%,#081613);
  background-size:cover;background-position:center;
 }
 .m7-evidence{margin:16px 0 22px;border:1px solid #8fbd784f;border-radius:13px;padding:18px;background:linear-gradient(140deg,#102922,#071612);color:#dfefdb;max-width:100%;overflow:hidden}
