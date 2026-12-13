@@ -1,0 +1,79 @@
+name: Import rigged Winston Clara Theo characters
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/import-ops-characters.yml'
+permissions:
+  contents: write
+concurrency:
+  group: ayla-import-npc-models
+  cancel-in-progress: false
+jobs:
+  import-rigged-npcs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve original matching rigged character variants
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, struct, urllib.request, pathlib, subprocess
+          plan=[
+              ('businessman','businessman-rigged.glb'),
+              ('casual-woman','casual-woman-rigged.glb'),
+              ('casual-man','casual-man-rigged.glb')
+          ]
+          target=pathlib.Path('assets/characters')
+          target.mkdir(parents=True,exist_ok=True)
+          for slug,name in plan:
+              info_url=f'https://grab3d.com/api/v1/models/{slug}.json'
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(info_url,headers={'User-Agent':'AYLA 3D integration'}),timeout=35) as response:
+                      data=json.load(response)
+                  obj=data.get('model',data)
+                  rig=obj.get('rigged')
+                  files=rig.get('files',[]) if rig else []
+                  urls=[f['url'] for f in files if f.get('format')=='glb' and f.get('url')]
+              except Exception as exc:
+                  print('API lookup fallback for',slug,':',repr(exc),flush=True)
+                  urls=[]
+              urls += [f'https://grab3d.com/dl/{slug}-rigged/{slug}-rigged.glb']
+              errors=[]
+              blob=None
+              for url in dict.fromkeys(urls):
+                  try:
+                      request=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 AYLA integration'})
+                      with urllib.request.urlopen(request,timeout=180) as response:
+                          b=response.read()
+                      if len(b)<30000: raise ValueError('Suspicious short download')
+                      if b[:4]!=b'glTF':raise ValueError('Not a GLB')
+                      _,version,total,jlen,jtype=struct.unpack_from('<4sIIII',b)
+                      if total!=len(b) or version!=2 or jtype!=0x4e4f534a:raise ValueError('Invalid GLB structure')
+                      g=json.loads(b[20:20+jlen])
+                      animations=[a.get('name','') for a in g.get('animations',[])]
+                      if not g.get('skins') or not any('walk' in x.lower() for x in animations):
+                          raise ValueError('Missing skeleton or Walk clip')
+                      if not any('run' in x.lower() for x in animations):
+                          raise ValueError('Missing Run clip')
+                      print(f'OK {slug}: {len(b)} bytes, {len(g["skins"])} skin, {animations}, URL {url}',flush=True)
+                      blob=b
+                      break
+                  except Exception as e:
+                      errors.append(f'{url}: {e}')
+              if blob is None:
+                  raise SystemExit(f'No matching rigged asset for {slug}. '+repr(errors))
+              (target/name).write_bytes(blob)
+          PY
+      - name: Commit matching animated characters to AYLA
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'AYLA character integration'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/characters/businessman-rigged.glb assets/characters/casual-woman-rigged.glb assets/characters/casual-man-rigged.glb
+          if ! git diff --cached --quiet; then
+            git commit -m 'Import animated Winston Clara and Theo avatar assets from Grab3D'
+            git push origin HEAD:main
+          fi
