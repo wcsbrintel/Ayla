@@ -13,7 +13,13 @@ function install(B,scene){
  scene.meshes.filter(m=>/^(northWall|westWall|eastWall|wallAccent|window|wallPillar|pillar|floorLine|floorGuide|floorGrid|ceilingLight|lightPanel|ceilingRib|ceilingCrossbeam|suspendedStrip|luminaire)$/.test(m.name)).forEach(m=>m.setEnabled(false));
  scene.meshes.filter(m=>m.name==='v8-south-wall'||m.name==='v8-east-wall').forEach(m=>m.setEnabled(false));
  const north=box('north-plaster',23.7,5.55,.17,0,2.68,9.55,plaster);
- const south=box('south-plaster',23.7,5.55,.17,0,2.68,-9.53,plaster);
+ // Director's office: a real opening in the south wall, not a door painted over plaster.
+ const doorwayX=4.95,openingWidth=2.12,wallHalf=11.85,wallTop=5.455,openingTop=3.56;
+ const leftEdge=doorwayX-openingWidth/2,rightEdge=doorwayX+openingWidth/2;
+ for(const [start,end] of [[-wallHalf,leftEdge],[rightEdge,wallHalf]]){
+   box('south-plaster-segment',end-start,5.55,.17,(start+end)/2,2.68,-9.53,plaster);
+ }
+ box('south-plaster-lintel',openingWidth,wallTop-openingTop,.17,doorwayX,(wallTop+openingTop)/2,-9.53,plaster);
  const west=box('west-plaster',.17,5.55,18.8,-11.78,2.68,0,plaster);
  const east=box('east-plaster',.17,5.55,18.8,11.78,2.68,0,plaster);
  const innerFaces=wall=>{wall.computeWorldMatrix(true);return wall.getBoundingInfo().boundingBox;};
@@ -24,7 +30,14 @@ function install(B,scene){
  for(let x=-10.8;x<=10.8;x+=3.6){box('ceiling-beam',.34,.36,19,x,5.22,0,walnut);box('north-pier',.30,5.25,.28,x,2.6,9.31,stone);box('south-pier',.30,5.25,.28,x,2.6,-9.30,stone);}
  for(let z=-8;z<=8;z+=2.8){box('crossbeam',23.3,.21,.32,0,5.16,z,wood);box('west-pier',.25,4.1,.29,-11.54,2.15,z,stone);box('east-pier',.25,4.1,.29,11.54,2.15,z,stone);}
  for(const x of [-11.45,11.45])for(const z of [-6,-2,2,6]){box('wainscot',.08,1.28,2.4,x,.72,z,walnut);box('wainscot-cap',.13,.09,2.6,x,1.42,z,wood2);}
- for(const z of [-9.28,9.28])for(const x of [-9,-5,-1,3,7]){box('lower-panel',3.6,1.23,.08,x,.70,z,walnut);box('mid-rail',3.65,.10,.14,x,1.42,z,wood2);}
+ for(const z of [-9.28,9.28])for(const x of [-9,-5,-1,3,7]){
+   const left=x-1.8,right=x+1.8;
+   const segments=z<0?[[left,Math.min(right,leftEdge)],[Math.max(left,rightEdge),right]]:[[left,right]];
+   for(const [a,b] of segments)if(b-a>.04){
+     box('lower-panel',b-a,1.23,.08,(a+b)/2,.70,z,walnut);
+     box('mid-rail',b-a,.10,.14,(a+b)/2,1.42,z,wood2);
+   }
+ }
  // Walnut floor with individual seams, scuffs and restrained specular response.
  const floor=scene.getMeshByName('floor');if(floor){floor.material=wood;floor.position.y=-.24;}
  for(let z=-8.9;z<=8.9;z+=.83){const a=box('floor-board',23.48,.048,.80,0,-.079,z,Math.floor(z*2)%2?wood:wood2);a.material=mat('grain'+z,Math.floor(z*3)%3===0?'#514035':'#59483b',0,.93);}
