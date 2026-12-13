@@ -5,7 +5,7 @@
   'use strict';
   const root=document.getElementById('app');
   if(!root || window.AYLAPecMan)return;
-  const W=25,H=19,CELL=30,STORE='ayla-pec-man-record-v1';
+  const W=25,H=19,CELL=30,STORE='ayla-pec-man-record-v1',SAVE='ayla-arcade-pecman-progress-v1';
   // Base was 166ms per tile at level 1. 208ms is 20% less movement speed.
   const ghostStepMs=level=>Math.max(115,208-(Math.max(1,level)-1)*9);
   const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
@@ -72,6 +72,45 @@
   function resumeAmbient(){stopGameMusic();if(ambientSuspended){ambientSuspended=false;window.AYLAAudioV9?.resumeAfterGame?.();}}
   const msg=()=>labels[locale]||labels.pt;
   try{best=Math.max(0,Math.floor(Number(localStorage.getItem(STORE)||0))||0);}catch(e){}
+  // Keep PEC MAN's original record key and add independent save-state support.
+  // Timeouts are stored as remaining durations, so reopening never instantly
+  // expires power-ups or grants unlimited invulnerability.
+  function saveGame(){
+    if(!maze.length)return;
+    const now=millis();
+    try{localStorage.setItem(SAVE,JSON.stringify({
+      v:1,maze,dots,player,ghosts:ghosts.map(g=>({...g,inactiveLeft:Math.max(0,g.inactiveUntil-now)})),
+      score,best,lives,level,remaining,bonus,bonusShown,
+      powerLeft:Math.max(0,activePower-now),invulnerableLeft:Math.max(0,invulnerable-now),
+      mode:mode==='playing'?'paused':mode
+    }));}catch(e){}
+    window.dispatchEvent(new Event('ayla-arcade-changed'));
+  }
+  function restoreGame(){
+    try{
+      const data=JSON.parse(localStorage.getItem(SAVE)||'null');
+      if(!data||data.v!==1||!Array.isArray(data.maze)||data.maze.length!==H||
+        !Array.isArray(data.dots)||data.dots.length!==H||
+        !data.maze.every(row=>Array.isArray(row)&&row.length===W)||
+        !data.dots.every(row=>Array.isArray(row)&&row.length===W)||
+        !Array.isArray(data.ghosts)||data.ghosts.length!==3||
+        !data.player||!Number.isInteger(data.player.x)||!Number.isInteger(data.player.y)||
+        data.player.x<0||data.player.x>=W||data.player.y<0||data.player.y>=H)throw Error('Invalid PEC MAN save');
+      maze=data.maze;dots=data.dots;player=data.player;
+      const now=millis();
+      ghosts=data.ghosts.map(g=>({...g,inactiveUntil:now+Math.max(0,g.inactiveLeft||0)}));
+      score=Math.max(0,Math.floor(Number(data.score)||0));
+      best=Math.max(best,Math.floor(Number(data.best)||0));
+      lives=Math.max(0,Math.min(3,Number(data.lives)||0));
+      level=Math.max(1,Math.floor(Number(data.level)||1));
+      remaining=Math.max(0,Number(data.remaining)||0);bonus=data.bonus||null;
+      bonusShown=!!data.bonusShown;
+      activePower=now+Math.max(0,data.powerLeft||0);
+      invulnerable=now+Math.max(0,data.invulnerableLeft||0);
+      mode=['ready','gameover','clear'].includes(data.mode)?data.mode:'paused';
+      return true;
+    }catch(e){return false;}
+  }
   function seeded(seed){let n=seed>>>0;return ()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296;};}
   function createMaze(seed){
     const grid=Array.from({length:H},()=>Array(W).fill(1));
@@ -123,11 +162,11 @@
   function newGame(){
     stopGameMusic();
     score=0;lives=3;level=1;mode='ready';newLevel();render();
-    setCurtain('ready');
+    setCurtain('ready');saveGame();
   }
   function addScore(amount){
     score+=amount;
-    if(score>best){best=score;try{localStorage.setItem(STORE,String(best));}catch(e){}}
+    if(score>best){best=score;try{localStorage.setItem(STORE,String(best));}catch(e){}}saveGame();
   }
   function refreshHud(){
     $('pecManScore').textContent=score.toLocaleString(locale==='pt'?'pt-BR':locale==='es'?'es-ES':'en-US');
@@ -158,10 +197,10 @@
     mode='playing';lastFrame=millis();playerAcc=0;ghostAcc=0;
     if(!ambientSuspended)ambientSuspended=!!window.AYLAAudioV9?.suspendForGame?.();
     startGameMusic();
-    setCurtain('playing');refreshHud();
+    setCurtain('playing');refreshHud();saveGame();
     $('pecManStart').blur();
   }
-  function pause(){if(mode==='playing'){mode='paused';stopGameMusic();setCurtain('paused');}else if(mode==='paused')start();refreshHud();}
+  function pause(){if(mode==='playing'){mode='paused';stopGameMusic();setCurtain('paused');saveGame();}else if(mode==='paused')start();refreshHud();}
   function setDirection(direction){if(dirs[direction])player.wish=direction;}
   function nextStep(x,y,dir){return {x:x+dirs[dir].x,y:y+dirs[dir].y};}
   function movePlayer(){
@@ -242,6 +281,7 @@
       ghostAcc%=gStep;
       ghosts.forEach((g,i)=>{moveGhost(g,i,now);checkCollision(now);});
     }
+    if(Math.floor(now/1250)!==Math.floor((now-dt)/1250))saveGame();
   }
   function roundRect(x,y,w,h,r,color){
     ctx.fillStyle=color;
@@ -302,7 +342,7 @@
     locale=labels[language]?language:'pt';
     closeCallback=onClose;
     open=true;section.classList.remove('hidden');
-    if(!maze.length)newGame();
+    if(!maze.length){if(!restoreGame())newGame();}
     else if(mode==='playing'){mode='paused';setCurtain('paused');}
     setLanguage(locale);lastFrame=0;
     if(!frameId)frameId=requestAnimationFrame(frame);
@@ -312,7 +352,7 @@
     open=false;
     section.classList.add('hidden');
     if(mode==='playing'){mode='paused';setCurtain('paused');}
-    resumeAmbient();
+    saveGame();resumeAmbient();
     if(frameId){cancelAnimationFrame(frameId);frameId=0;}
     lastFrame=0;
   }
@@ -342,5 +382,7 @@
   },true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&open&&mode==='playing')pause();});
   window.addEventListener('blur',()=>{if(open&&mode==='playing')pause();});
-  window.AYLAPecMan={open:openGame,close:closeGame,setLanguage,isOpen:()=>open,ghostStepMs,level:()=>level};
+  restoreGame();
+  window.AYLAPecMan={open:openGame,close:closeGame,setLanguage,isOpen:()=>open,ghostStepMs,level:()=>level,
+    newGame,summary:()=>({score,best,level,lives,mode})};
 })();
