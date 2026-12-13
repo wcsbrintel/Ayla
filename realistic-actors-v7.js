@@ -312,7 +312,7 @@
       if(!B.SceneLoader || !B.SceneLoader.ImportMeshAsync){markFallback('glTF loader unavailable');return;}
       const asset = cfg.asset || (cfg.isWinston?'leo_smart.glb':'priya_casual.glb');
       let lastError=null;
-      const sources=[libraries[0],libraries[0],...libraries.slice(1)];
+      const sources=isWalkRunOnly?[libraries[0],libraries[0]]:[libraries[0],libraries[0],...libraries.slice(1)];
       for(let i=0;i<sources.length;i++){
       const library=sources[i];
       setStatus(name,'loading',{attempt:i+1});
