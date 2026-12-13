@@ -7,9 +7,9 @@
 const BASE='assets/props/polyhaven/';
 const desks=[
   {x:4.7,z:-3.3,w:3.5,d:1.7,id:'terminal'},
-  {x:-8,z:-8.05,w:3.8,d:1.9,id:'report'},
+  {x:-8,z:-7.55,w:3.8,d:1.9,id:'report'},
   {x:5.4,z:4,w:3.4,d:1.8,id:'evidence'},
-  {x:-6,z:5.6,w:3.5,d:1.7,id:'archive'}
+  {x:-6,z:5.3,w:3.5,d:1.7,id:'archive'}
 ];
 function install(B,scene){
   const state={floor:'loading',models:{},loaded:0,failed:[],ready:false};
@@ -88,6 +88,7 @@ function install(B,scene){
       let scale=Math.min(sx,sy,sz);
       if(spec.type==='table')scale=Math.min(sx,sz);
       if(spec.type==='wall')scale=Math.min(sx,sy,sz);
+      if(spec.scaleFactor)scale*=spec.scaleFactor;
       if(!Number.isFinite(scale)||scale<=0){c.dispose();root.dispose();throw Error('Invalid scale');}
       root.scaling.setAll(scale);
       // WoodenTable_01 is a coffee table. Raise its vertical scale to the existing
@@ -169,16 +170,21 @@ function install(B,scene){
   // The secured screen stays active for pointer targeting, but no longer draws
   // an extra floating black panel behind the new laptop.
   const restricted=scene.getMeshByName('ayla-restricted-monitor-face');
-  if(restricted){restricted.visibility=.002;restricted.position.set(.85,1.49,-.24);}
+  if(restricted){restricted.setEnabled(false);}
 
-  // Keep the working secure-login terminal on the OSINT desk. The other
-  // laptops are decorative and never intercept a functional screen click.
+  // Relocate restricted access to the previously inactive evidence-desk laptop.
+  // Other laptops remain decorative; the visual laptop and pick target are
+  // explicitly linked to the same interaction on the evidence desk.
   const laptops=[
-    {x:4.05,z:-3.40,id:'osint'}, {x:-8.2,z:-8.12,id:'report'},
-    {x:5.55,z:4.08,id:'evidence'}, {x:-5.7,z:5.65,id:'archive'}
+    {x:4.05,z:-3.40,id:'osint'}, {x:-8.2,z:-7.62,id:'report'},
+    {x:5.55,z:4.08,id:'evidence'}, {x:-5.7,z:5.35,id:'archive'}
   ];
   laptops.forEach(p=>tasks.push(load({id:'laptop-'+p.id,slug:'classic_laptop',type:'laptop',
-    x:p.x,y:1.13,z:p.z,max:.70,w:.76,h:.54,d:.63})));
+    x:p.x,y:1.13,z:p.z,max:.70,w:.76,h:.54,d:.63,
+    onSuccess:root=>{if(p.id==='evidence')for(const m of root.getChildMeshes(false)){m.isPickable=true;m.metadata={...(m.metadata||{}),interaction:'restricted'};}}})));
+  const restrictedTarget=box('restricted-laptop-click',.87,.61,.66,5.55,1.54,4.08,ceramic);
+  restrictedTarget.visibility=.001;restrictedTarget.isPickable=true;
+  restrictedTarget.metadata={interaction:'restricted'};
   // Exactly 2-3 distinct objects per table; the small cigarette collection counts as one set.
   const props=[
     [{slug:'potted_plant_02',type:'plant'},{slug:'seadogs_compass',type:'metal'},{slug:'desk_lamp_arm_01',type:'metal'}],
@@ -196,9 +202,13 @@ function install(B,scene){
   ];
   desks.forEach((d,i)=>props[i].forEach((p,j)=>{
     const [dx,dz]=zoneOffsets[i][j],px=d.x+dx,pz=d.z+dz;
+    const isArmLamp=p.slug==='desk_lamp_arm_01';
+    const propX=isArmLamp?d.x+.60:px;
+    const propZ=isArmLamp?d.z-.43:pz;
     const max=p.type==='plant'?.33:.27;
     tasks.push(load({id:'desktop-'+i+'-'+j,slug:p.slug,type:p.type,
-      x:px,y:1.13,z:pz,max,w:max,h:max*1.25,d:max}));
+      x:propX,y:1.13,z:propZ,max,w:max,h:max*1.25,d:max,
+      scaleFactor:isArmLamp?4:1}));
     if(p.group==='cigarettes'){
       tasks.push(load({id:'desktop-lighter',slug:'vintage_lighter',type:'metal',
         x:px+.22,y:1.13,z:pz-.24,max:.11}));
@@ -209,21 +219,34 @@ function install(B,scene){
   const ground=[
     {slug:'metal_stool_03',x:6.45,z:-4.42,max:.56},
     {slug:'vintage_suitcase',x:-9.95,z:-7.45,max:.71},
-    {slug:'rubber_boots',x:7.28,z:4.66,max:.55},
+    {slug:'rubber_boots',x:7.12,z:4.76,max:.55,scaleFactor:4},
+    {slug:'rubber_boots',x:8.14,z:4.76,max:.55,scaleFactor:4},
     {slug:'old_military_crate',x:-7.90,z:6.85,max:.67}
   ];
   ground.forEach((g,i)=>tasks.push(load({id:'ground-'+i,type:'metal',y:0,...g})));
   // Paintings and lights on real walls, not floating in the circulation space.
   const walls=[
-    {slug:'dartboard',x:11.49,y:1.78,z:2.80,yaw:-Math.PI/2,w:.73,h:.73,d:.14},
+    {slug:'dartboard',x:11.49,y:1.85,z:1.25,yaw:-Math.PI/2,w:.73,h:.73,d:.14},
     {slug:'industrial_wall_lamp',x:-3.5,y:3.85,z:9.34,yaw:Math.PI,w:.52,h:.78,d:.25},
     {slug:'industrial_caged_sconce',x:8.5,y:3.95,z:-9.28,w:.52,h:.75,d:.26},
-    {slug:'wall_clock',x:-8.8,y:4.0,z:-9.27,w:.72,h:.72,d:.15},
+    {slug:'wall_clock',x:-1.0,y:3.70,z:9.28,yaw:Math.PI,w:.72,h:.72,d:.15},
     {slug:'fancy_picture_frame_01',x:1.2,y:3.1,z:-9.27,w:.93,h:1.12,d:.16},
     {slug:'fancy_picture_frame_02',x:8.1,y:3.0,z:9.35,yaw:Math.PI,w:1.03,h:1.15,d:.16},
     {slug:'hanging_picture_frame_02',x:-2.8,y:2.8,z:-9.27,w:.85,h:1.0,d:.15}
   ];
   walls.forEach((p,i)=>tasks.push(load({id:'wall-'+i,type:'wall',max:.75,...p})));
+  // Hide the superseded procedural clock to avoid a duplicate on the wall.
+  scene.getMeshByName('v9-antique-clock')?.setEnabled(false);
+  // Reading tools on two separate workstations; laid horizontally on the desk.
+  for(const [i,x,z] of [[0,-7.05,-7.38],[1,6.45,4.36]])
+    tasks.push(load({id:'magnifier-'+i,slug:'magnifying_glass_01',type:'metal',x,y:1.13,z,w:.33,h:.095,d:.35,yaw:Math.PI/6}));
+  // Office stationery is kept in practical positions near work computers.
+  for(const [i,x,z] of [[0,4.6,-2.95],[1,-8.95,-7.29],[2,4.66,4.42],[3,-6.63,5.61]]){
+    const paper=box('office-note-'+i,.25,.013,.32,x,1.14,z,ceramic);
+    paper.rotation.y=i*.45;
+  }
+  tasks.push(load({id:'coffee-seating',slug:'outdoor_table_chair_set_01',type:'table',
+    x:-8.65,y:0,z:1.75,w:2.0,d:1.75,h:.79}));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
   tasks.push(load({id:'coffee-cart',slug:'CoffeeCart_01',type:'cart',
     x:-10.15,y:0,z:1.6,w:2.30,h:2.8,d:1.44}));
@@ -235,6 +258,7 @@ function install(B,scene){
     x:9.75,y:0,z:7.45,w:.86,h:1.55,d:.86,max:1.1}));
   obstacles.push(
     {x:-10.15,z:1.6,w:2.30,d:1.44,tag:'central-coffee-cart'},
+    {x:-8.65,z:1.75,w:2.0,d:1.75,tag:'central-coffee-seating'},
     {x:-.3,z:7.4,w:2.3,d:1.05,tag:'central-sofa'},
     {x:-10.6,z:7.7,w:.86,d:.86,tag:'central-plant-west'},
     {x:9.75,z:7.45,w:.86,d:.86,tag:'central-plant-east'}
