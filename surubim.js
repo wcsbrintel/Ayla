@@ -31,13 +31,101 @@
     const visual=new B.TransformNode('surubim-visual',scene);
     const actions=new Map();
     let loaded=false;
+    // Independently pose the rig's actual Head node after the glTF Idle,
+    // Walk and Meow animation groups have been evaluated by Babylon.
+    let headNode=null;
+    let lastAppliedHeadRotation=null;
+    let originalAnimatedHeadRotation=null;
+    let headYaw=0;
+    let headPitch=0;
+    let desiredYaw=0;
+    let desiredPitch=0;
+    let gazePhase=0;
+    let gazePhaseElapsed=0;
+    const gazeCycle=[
+      {yaw:0,seconds:1.8},
+      {yaw:-.46,seconds:1.65},
+      {yaw:0,seconds:1.15},
+      {yaw:.43,seconds:1.9},
+      {yaw:0,seconds:1.5},
+      {yaw:-.23,seconds:1.0},
+      {yaw:0,seconds:1.55},
+      {yaw:.26,seconds:1.1}
+    ];
+    const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+    const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+    function updateGaze(dt,player,active,walking,calling){
+      gazePhaseElapsed+=dt;
+      if(gazePhaseElapsed>=gazeCycle[gazePhase].seconds){
+        gazePhaseElapsed=0;
+        gazePhase=(gazePhase+1)%gazeCycle.length;
+      }
+      const phase=gazeCycle[gazePhase];
+      desiredYaw=phase.yaw;
+      desiredPitch=.035*Math.sin(time*1.2);
+      const dx=player.x-root.position.x,dz=player.z-root.position.z;
+      const distance=Math.hypot(dx,dz);
+      if(active&&distance<3.6&&!walking&&gazePhase%3!==1){
+        const toPlayer=Math.atan2(-dx,-dz);
+        const angle=wrapAngle(toPlayer-root.rotation.y);
+        // Never twist the neck to look at somebody directly behind the cat.
+        if(Math.abs(angle)<1.25){
+          desiredYaw=clamp(angle,-.56,.56);
+          desiredPitch=-.025;
+        }
+      }
+      // Look forward and stabilize the gaze while walking; listen/look toward
+      // the player during a meow without interrupting the jaw animation.
+      if(walking){
+        desiredYaw=.075*Math.sin(time*1.45);
+        desiredPitch=.015;
+      }
+      if(calling&&active&&distance<3.6){
+        const angle=wrapAngle(Math.atan2(-dx,-dz)-root.rotation.y);
+        desiredYaw=Math.abs(angle)<1.35?clamp(angle,-.48,.48):0;
+        desiredPitch=-.04;
+      }
+      const smoothing=1-Math.exp(-Math.min(dt,.07)*(walking?6.8:3.5));
+      headYaw+=(desiredYaw-headYaw)*smoothing;
+      headPitch+=(desiredPitch-headPitch)*smoothing;
+    }
+    scene.onAfterAnimationsObservable.add(()=>{
+      if(!headNode||!loaded)return;
+      const animated=headNode.rotationQuaternion;
+      if(!animated)return;
+      // A paused animation may leave our previous pose in the property.
+      // Use the last unmodified clip pose in that case to avoid cumulative turns.
+      let base=animated.clone();
+      if(lastAppliedHeadRotation&&originalAnimatedHeadRotation&&
+         Math.abs(B.Quaternion.Dot(animated,lastAppliedHeadRotation))>.9999999){
+        base=originalAnimatedHeadRotation.clone();
+      }else{
+        originalAnimatedHeadRotation=base.clone();
+      }
+      // A rigged glTF bone does not necessarily have its local Y axis pointing
+      // upward. Compute world-up in the parent coordinate system for real yaw.
+      headNode.parent.computeWorldMatrix(true);
+      const inverse=B.Matrix.Invert(headNode.parent.getWorldMatrix());
+      const up=B.Vector3.TransformNormal(B.Axis.Y,inverse).normalize();
+      const worldRight=new B.Vector3(Math.cos(root.rotation.y),0,-Math.sin(root.rotation.y));
+      const right=B.Vector3.TransformNormal(worldRight,inverse).normalize();
+      const yaw=B.Quaternion.RotationAxis(up,headYaw);
+      const pitch=B.Quaternion.RotationAxis(right,headPitch);
+      headNode.rotationQuaternion=yaw.multiply(pitch).multiply(base).normalize();
+      lastAppliedHeadRotation=headNode.rotationQuaternion.clone();
+    });
+    // Read-only diagnostics for in-browser checking of the neck motion.
+    window.AYLASurubimHeadStatus=()=>({loaded,hasHead:!!headNode,
+      yawRadians:headYaw,pitchRadians:headPitch,lookTargetRadians:desiredYaw,
+      phase:gazePhase});
     B.SceneLoader.ImportMeshAsync('', 'assets/characters/', 'surubim.glb?v=1', scene, undefined, '.glb')
       .then(result=>{
         const container=result.meshes[0];
         container.parent=visual;
         const head=result.transformNodes.find(node=>node.name==='Head');
         const tail=result.transformNodes.find(node=>node.name==='TailBase');
-        if(head.getAbsolutePosition().z>tail.getAbsolutePosition().z)visual.rotation.y=Math.PI;
+        if(head&&tail&&head.getAbsolutePosition().z>tail.getAbsolutePosition().z)visual.rotation.y=Math.PI;
+        headNode=head||null;
         visual.parent=root;
         visual.scaling.setAll(1.17);
         for(const mesh of result.meshes){
@@ -145,6 +233,7 @@
       if((!active||time>=speakingUntil)&&subtitle.textContent)subtitle.textContent='';
       const calling=active&&time<speakingUntil-.85;
       const moved=active&&!calling?walk(dt,navigation,people):0;
+      updateGaze(dt,player,active,moved>.001,calling);
       animate(dt,calling?'Meow':moved>.001?'Walk':'Idle');
     }
 
