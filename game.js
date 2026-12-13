@@ -916,8 +916,6 @@
     // dynamically drawn display planes. Swap only the physical arcade cabinet.
     // On failed GLB load, all of the original furniture stays visible.
     const pecLegacyMeshes=pecRoot.getChildMeshes(false).slice();
-    const pecLegacyScreen=scene.getMeshByName('pec-man-arcade-display');
-    const pecLegacyMarquee=scene.getMeshByName('pec-man-marquee-display');
     (async function installOriginalArcadeCabinet(){
       let loaded=null, importedRoot=null;
       try{
@@ -933,55 +931,27 @@
         importedRoot.scaling.setAll(1.03);
         const nodes=[...loaded.meshes,...(loaded.transformNodes||[])];
         nodes.filter(m=>!m.parent).forEach(n=>{if(n!==importedRoot)n.parent=importedRoot;});
-        // The original GLB has a 3D screen surface and marquee glow.
-        // Put the existing PEC MAN attract display directly in front of those
-        // planes, with the text rendered in its original orientation.
+        // Use the original screen, marquee and neon surfaces provided by
+        // arcade-machine.glb. Do not overlay the old PEC MAN textures: their
+        // independently oriented planes caused mirrored text on the cabinet.
+        // Clicking the imported cabinet still opens PEC MAN, and the original
+        // proximity/E shortcut is kept by the scene's pecman interaction point.
         for(const mesh of loaded.meshes){
-          mesh.isPickable=false;
-          if(/arcade-machine_screen_glow|arcade-machine_marquee_glow/i.test(mesh.name))mesh.setEnabled(false);
+          if(!mesh.getTotalVertices?.())continue;
+          mesh.setEnabled(true);
+          mesh.isPickable=true;
+          mesh.metadata={...(mesh.metadata||{}),interaction:'pecman'};
         }
         const body=loaded.meshes.find(m=>/arcade-machine_body/i.test(m.name));
         if(!body||body.getTotalVertices?.()===0)throw new Error('Arcade cabinet has no drawable geometry');
-        const relocate=(mesh,y,z)=>{
-          if(!mesh)return;
-          mesh.parent=importedRoot;
-          mesh.position.set(0,y,z);
-          mesh.rotation.set(0,0,0);
-          mesh.scaling.setAll(1);
-          mesh.isPickable=true;
-          mesh.metadata={interaction:'pecman'};
-          mesh.setEnabled(true);
-          if(mesh.material?.diffuseTexture){
-            mesh.material.diffuseTexture.uScale=1;
-            mesh.material.diffuseTexture.uOffset=0;
-          }
-        };
-        relocate(pecLegacyScreen,1.305,.261);
-        relocate(pecLegacyMarquee,1.68,.252);
-        // Hide only the old cabinet. Reuse its live screen and marquee.
-        for(const mesh of pecLegacyMeshes){
-          if(mesh!==pecLegacyScreen&&mesh!==pecLegacyMarquee)mesh.setEnabled(false);
-        }
+        // Hide every component of the legacy cabinet, INCLUDING both the
+        // old attract-mode screen and PEC MAN marquee. Nothing is reparented
+        // onto the user-selected GLB.
+        for(const mesh of pecLegacyMeshes)mesh.setEnabled(false);
         pecRoot.metadata={arcadeModel:'assets/props/arcade-machine.glb',interactive:true};
         console.info('[AYLA] Original arcade-machine.glb installed; PEC MAN preserved.');
       }catch(error){
         console.warn('[AYLA] Original arcade model unavailable, keeping previous PEC MAN cabinet:',error);
-        if(pecLegacyScreen?.parent!==pecRoot){
-          pecLegacyScreen.parent=pecRoot;pecLegacyScreen.position.set(-.447,1.43,0);
-          pecLegacyScreen.rotation.set(0,-Math.PI/2,0);pecLegacyScreen.scaling.setAll(1);
-          if(pecLegacyScreen.material?.diffuseTexture){
-            pecLegacyScreen.material.diffuseTexture.uScale=-1;
-            pecLegacyScreen.material.diffuseTexture.uOffset=1;
-          }
-        }
-        if(pecLegacyMarquee?.parent!==pecRoot){
-          pecLegacyMarquee.parent=pecRoot;pecLegacyMarquee.position.set(-.457,1.755,0);
-          pecLegacyMarquee.rotation.set(0,-Math.PI/2,0);pecLegacyMarquee.scaling.setAll(1);
-          if(pecLegacyMarquee.material?.diffuseTexture){
-            pecLegacyMarquee.material.diffuseTexture.uScale=-1;
-            pecLegacyMarquee.material.diffuseTexture.uOffset=1;
-          }
-        }
         for(const mesh of pecLegacyMeshes)mesh.setEnabled(true);
         if(loaded){for(const m of loaded.meshes)try{m.dispose()}catch(e){}}
         if(importedRoot)importedRoot.dispose();
