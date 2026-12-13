@@ -1,0 +1,54 @@
+name: Importar arcade-machine original do Grab3D
+on:
+  push:
+    paths:
+      - '.github/workflows/import-arcade-machine.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ayla-import-arcade-model
+  cancel-in-progress: false
+jobs:
+  import-arcade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact CC0 arcade cabinet file
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/props
+          curl -fL --retry 3 --retry-all-errors --connect-timeout 25 --max-time 180 \
+            -A 'Mozilla/5.0 (AYLA game assets)' \
+            'https://grab3d.com/dl/arcade-machine/arcade-machine.glb' \
+            -o assets/props/arcade-machine.glb
+          echo 'e234bc841d5ee0d1b6d91e10bd71a22983d1070468b084713c55a3ae797f9a2b  assets/props/arcade-machine.glb' | sha256sum -c -
+      - name: Verify mesh and Blender-compatible GLB
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,struct
+          b=Path('assets/props/arcade-machine.glb').read_bytes()
+          magic,version,total=struct.unpack_from('<4sII',b)
+          assert magic==b'glTF' and version==2 and total==len(b)
+          chunk_length,kind=struct.unpack_from('<II',b,12)
+          assert kind==0x4e4f534a
+          gltf=json.loads(b[20:20+chunk_length])
+          names=[x.get('name','') for x in gltf.get('nodes',[])]
+          for required in ['arcade-machine','arcade-machine_body','arcade-machine_screen_glow','arcade-machine_marquee_glow']:
+              assert required in names,required
+          print('Verified original arcade model; bytes',len(b),'meshes',len(gltf['meshes']))
+          PY
+      - name: Commit verified arcade asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'AYLA asset integration'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/props/arcade-machine.glb
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add exact Grab3D arcade-machine GLB for PEC MAN'
+            git push origin HEAD:main
+          fi
