@@ -1,0 +1,80 @@
+name: Importar texturas Poly Haven da Central AYLA
+on:
+  push:
+    paths:
+      - '.github/workflows/import-central-textures.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ayla-central-material-assets
+  cancel-in-progress: false
+jobs:
+  import-textures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Instalar processador de imagens
+        run: python3 -m pip install --user pillow
+      - name: Baixar os quatro conjuntos PBR CC0 da Poly Haven
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io,json,pathlib,time,urllib.request
+          from PIL import Image
+          textures=('interior_tiles','red_brick_floor','japanese_cedar_planks','coated_pine')
+          selectors={
+            'diffuse':('diffuse','diff','albedo','color'),
+            'normal':('nor_gl','normal','nor'),
+            'roughness':('roughness','rough')
+          }
+          output=pathlib.Path('assets/textures/polyhaven')
+          output.mkdir(parents=True,exist_ok=True)
+          def fetch(url):
+              for attempt in range(4):
+                  try:
+                      request=urllib.request.Request(url,headers={'User-Agent':'AYLA-Central/2.0 Poly-Haven CC0'})
+                      with urllib.request.urlopen(request,timeout=90) as response:
+                          return response.read()
+                  except Exception:
+                      if attempt==3:raise
+                      time.sleep(2*(attempt+1))
+          for name in textures:
+              files=json.loads(fetch('https://api.polyhaven.com/files/'+name))
+              print('Asset',name,'channels:',list(files),flush=True)
+              for channel,aliases in selectors.items():
+                  key=next((k for a in aliases for k in files if a in k.lower()),None)
+                  if not key:raise ValueError('Missing '+channel+' map for '+name)
+                  choices=files[key]
+                  size=next((s for s in ('2k','1k','4k') if s in choices),next(iter(choices)))
+                  formats=choices[size]
+                  fmt=next((s for s in ('jpg','png','webp') if s in formats),next(iter(formats)))
+                  data=fetch(formats[fmt]['url'])
+                  img=Image.open(io.BytesIO(data)).convert('RGB')
+                  target=output/(name+'_'+channel+'.jpg')
+                  img.save(target,'JPEG',quality=89,optimize=True)
+                  print('Verified',target,img.size,flush=True)
+          expected=[output/(name+'_'+channel+'.jpg') for name in textures for channel in selectors]
+          if len(expected)!=12 or not all(p.exists() and p.stat().st_size>2000 for p in expected):
+              raise RuntimeError('Not all 12 new texture maps were written')
+          PY
+      - name: Commitar texturas no jogo, sem alterar outros arquivos
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'AYLA materials integration'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/textures/polyhaven/interior_tiles_*.jpg assets/textures/polyhaven/red_brick_floor_*.jpg assets/textures/polyhaven/japanese_cedar_planks_*.jpg assets/textures/polyhaven/coated_pine_*.jpg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Import CC0 interior tiles, brick, cedar and coated pine textures'
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 3
+            done
+            exit 1
+          fi
