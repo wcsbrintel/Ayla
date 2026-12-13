@@ -11,18 +11,32 @@ const puppeteer=require('puppeteer-core');
   const page=await browser.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.stack||e.message));
-  page.on('console',m=>{if(m.type()==='error')console.log('PAGE_CONSOLE',m.text().slice(0,600))});
+  page.on('console',m=>{if(['error','warning','warn'].includes(m.type()))console.log('PAGE_'+m.type().toUpperCase(),m.text().slice(0,1100))});
+  page.on('response',r=>{if(/arcade-machine\.glb/i.test(r.url()))console.log('ARCADE_FETCH',r.status(),r.url())});
+  page.on('requestfailed',r=>{if(/arcade-machine\.glb/i.test(r.url()))console.log('ARCADE_REQUEST_FAILED',r.failure()?.errorText,r.url())});
   page.on('requestfailed',r=>{if(/mission6|pec-man|game.js|missions-v2/.test(r.url()))errors.push('ASSET '+r.url()+' '+r.failure()?.errorText)});
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:35000});
   await page.waitForFunction(()=>window.AYLAMissionSix&&window.AYLAMissionsV2&&window.AYLAPecMan&&document.querySelector('#missionPlay6'),{timeout:65000});
   await page.waitForFunction(()=>!document.getElementById('startScreen').classList.contains('hidden'),{timeout:45000});
   // The user-supplied cabinet must have loaded, and the original interaction
   // surface must remain available even after hiding the procedural meshes.
-  await page.waitForFunction(()=>{
+  await new Promise(resolve=>setTimeout(resolve,20000));
+  const diagnostics=await page.evaluate(()=>{
     const s=window.BABYLON?.EngineStore?.LastCreatedScene;
-    return s?.getTransformNodeByName('pec-man-original-glb-root') &&
-           s.getMeshByName('pec-man-arcade-display')?.parent?.name==='pec-man-original-glb-root';
-  },{timeout:55000});
+    const root=s?.getTransformNodeByName('pec-man-original-glb-root');
+    return {
+      root:root?.name||null,rootChildren:root?.getChildren?.().map(x=>x.name).slice(0,24),
+      arcadeMeshes:s?.meshes.filter(x=>/arcade-machine|pec-man/i.test(x.name)).map(x=>({name:x.name,enabled:x.isEnabled(true),parent:x.parent?.name,verts:x.getTotalVertices()})).slice(0,55),
+      oldCabinet:s?.getMeshByName('pec-man-upper-housing')?.isEnabled(true),
+      newRootMeta:s?.getTransformNodeByName('pec-man-arcade-cabinet')?.metadata,
+      gltfPlugin:!!window.BABYLON?.SceneLoader?.ImportMeshAsync,
+    };
+  });
+  console.log('ARCADE_DIAGNOSTICS',JSON.stringify(diagnostics));
+  if(!diagnostics.root)throw Error('Original GLB cabinet never mounted');
+  if(!diagnostics.arcadeMeshes.some(x=>/arcade-machine_body/i.test(x.name)&&x.enabled&&x.verts>0))throw Error('Original arcade body missing/invisible');
+  if(!diagnostics.arcadeMeshes.some(x=>x.name==='pec-man-arcade-display'&&x.parent==='pec-man-original-glb-root'))throw Error('PEC MAN display not remounted');
+
   const cabinet=await page.evaluate(()=>{
     const s=window.BABYLON.EngineStore.LastCreatedScene;
     const cabinet=s.getTransformNodeByName('pec-man-original-glb-root');
