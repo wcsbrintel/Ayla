@@ -922,7 +922,7 @@
       let loaded=null, importedRoot=null;
       try{
         loaded=await B.SceneLoader.ImportMeshAsync('','assets/props/','arcade-machine.glb',scene);
-        if(scene.isDisposed?.())return;
+        if(scene.isDisposed === true)return;
         if(!loaded.meshes.some(m=>/arcade-machine_body/i.test(m.name)))throw new Error('Arcade GLB body mesh missing');
         importedRoot=new B.TransformNode('pec-man-original-glb-root',scene);
         importedRoot.parent=pecRoot;
