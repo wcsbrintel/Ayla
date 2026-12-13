@@ -46,3 +46,41 @@
 .m7-network-grid small{color:#e3c68b;font-size:10px}
 .m7-network>p{color:#c0d2c5;font-size:12px;line-height:1.6}
 @media(max-width:650px){.m7-route-display{flex-wrap:wrap}.m7-node{flex:1 1 100%}.m7-route-line{flex-basis:100%}.m7-map-questions,.m7-network-grid{grid-template-columns:1fr}.m7-evidence-tiles,.m7-people{grid-template-columns:1fr}.m7-evidence-tiles span,.m7-people span{min-height:55px}.m7-map-workspace{padding:13px}}
+
+/* AY-007: scrollable route analysis replaces the legacy decorative route map. */
+#mapScreen .map-space:has(#m7-workspace){display:block;min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 22px}
+#mapScreen .map-space:has(#m7-workspace)>.map-svg-wrap,
+#mapScreen .map-space:has(#m7-workspace)>.map-legend{display:none!important}
+#mapScreen .map-space:has(#m7-workspace) #m7-workspace{display:block;position:relative;inset:auto;width:100%;max-width:930px;margin:0 auto;overflow:visible;z-index:1}
+#mapScreen .map-panel{min-height:0}
+#mapScreen .map-space:has(#m7-workspace) .m7-map-workspace{display:block;margin:0;max-width:100%;min-height:0}
+#mapScreen .map-space:has(#m7-workspace) .m7-map-result{padding-bottom:8px}
+#mapScreen .map-space:has(#m7-workspace) #m7-map-check{min-height:44px;white-space:normal;text-align:center;max-width:100%}
+#mapScreen .map-space:has(#m7-workspace) #m7-map-feedback{overflow-wrap:anywhere}
+/* Text must grow with its content; do not clip paragraphs across rows. */
+#boardScreen:has(.m7-network) .board-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;align-content:start;grid-auto-rows:auto;gap:16px;min-height:0;overflow-y:auto;padding:22px 24px 28px}
+#boardScreen:has(.m7-network) .board-card{height:auto;min-height:0;overflow:visible;padding:20px;display:flex;flex-direction:column;gap:10px;opacity:1;filter:none}
+#boardScreen:has(.m7-network) .board-card h3{margin:0;font-size:clamp(16px,1.6vw,20px);line-height:1.32;overflow-wrap:anywhere}
+#boardScreen:has(.m7-network) .board-card p{margin:0;font-size:clamp(12px,1.1vw,14px);line-height:1.65;overflow-wrap:anywhere;color:#c2d5c9}
+#boardScreen:has(.m7-network) .m7-network{grid-column:1/-1;margin:0}
+#boardScreen:has(.m7-network) .m7-network-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#boardScreen:has(.m7-network) .m7-network-grid>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere}
+#terminalScreen:has(.m7-evidence) .terminal-layout{min-height:0;grid-template-columns:minmax(190px,28%) minmax(0,1fr)}
+#terminalScreen:has(.m7-evidence) .terminal-document{min-width:0;min-height:0;overflow-y:auto;padding:22px clamp(15px,2.3vw,29px) 28px;overflow-wrap:anywhere}
+#terminalScreen:has(.m7-evidence) .doc-title{font-size:clamp(20px,2.5vw,29px);line-height:1.2;overflow-wrap:anywhere}
+#terminalScreen:has(.m7-evidence) .m7-evidence{width:100%;min-width:0}
+#terminalScreen:has(.m7-evidence) .m7-linguistic .primary-button{display:inline-flex;justify-content:center;align-items:center;width:auto;max-width:100%;min-height:45px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:12px 16px;font-size:12px;letter-spacing:.045em}
+#terminalScreen:has(.m7-evidence) .m7-answer{min-width:0;overflow-wrap:anywhere}
+#terminalScreen:has(.m7-evidence) .m7-answer span{min-width:0}
+#terminalScreen:has(.m7-evidence) .m7-hanzi{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:800px){
+ #boardScreen:has(.m7-network) .board-content{grid-template-columns:1fr;padding:14px}
+ #boardScreen:has(.m7-network) .m7-network{grid-column:1}
+ #boardScreen:has(.m7-network) .m7-network-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ #terminalScreen:has(.m7-evidence) .terminal-layout{display:flex;flex-direction:column}
+ #terminalScreen:has(.m7-evidence) .terminal-document{min-height:0;flex:1}
+ #boardScreen:has(.m7-network) .m7-network-grid{grid-template-columns:1fr}
+ #mapScreen .map-space:has(#m7-workspace){padding:8px}
+}
