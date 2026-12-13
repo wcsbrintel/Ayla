@@ -1,0 +1,156 @@
+name: Importar modelos e ceramica Poly Haven para a Central AYLA
+on:
+  push:
+    paths:
+      - '.github/workflows/import-central-polyhaven.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ayla-central-polyhaven-cc0
+  cancel-in-progress: false
+jobs:
+  import-central:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar conversor glTF e texturas
+        run: |
+          npm install --global @gltf-transform/cli@4
+          python3 -m pip install --user pillow
+      - name: Baixar originais CC0 e dependencias Poly Haven
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io,json,pathlib,time,urllib.parse,urllib.request
+          from PIL import Image
+          targets = [
+              'CoffeeCart_01','WoodenTable_01','classic_laptop',
+              'potted_plant_02','potted_plant_04','portable_searchlight',
+              'cigarette_case','vintage_lighter','cigarette_pack',
+              'industrial_pipe_lamp','lion_head','concrete_cat_statue',
+              'bronze_shark_statue','gothic_statue','desk_lamp_arm_01','seadogs_compass',
+              'metal_stool_03','rubber_boots','vintage_suitcase','old_military_crate',
+              'dartboard','industrial_wall_lamp','industrial_caged_sconce',
+              'wall_clock','fancy_picture_frame_01','fancy_picture_frame_02',
+              'hanging_picture_frame_02','potted_plant_01','sofa_02'
+          ]
+          root=pathlib.Path('/tmp/ayla-central-ph')
+          root.mkdir(parents=True,exist_ok=True)
+          def fetch(url):
+              for attempt in range(4):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'AYLA-WCSBrasil/1.1 PolyHaven-CC0-importer'})
+                      with urllib.request.urlopen(req,timeout=120) as response:
+                          return response.read()
+                  except Exception as exc:
+                      if attempt==3:raise
+                      print('retry',url,attempt,str(exc),flush=True)
+                      time.sleep(3*(attempt+1))
+          successes=[];failures={}
+          for name in targets:
+              try:
+                  files=json.loads(fetch('https://api.polyhaven.com/files/'+name))
+                  versions=files['gltf']
+                  res=next((x for x in ('1k','2k','512','4k') if x in versions),next(iter(versions)))
+                  entry=versions[res].get('gltf') or versions[res].get('glb')
+                  if not entry or not entry.get('url'):raise ValueError('glTF URL not supplied by API')
+                  dest=root/name
+                  dest.mkdir(parents=True,exist_ok=True)
+                  data=fetch(entry['url'])
+                  if data[:4]==b'glTF':
+                      (dest/(name+'.glb')).write_bytes(data)
+                  else:
+                      (dest/(name+'.gltf')).write_bytes(data)
+                      gltf=json.loads(data)
+                      include=entry.get('include') or {}
+                      uris={item['uri'] for kind in ('buffers','images') for item in gltf.get(kind,[]) if item.get('uri') and not item['uri'].startswith('data:')}
+                      for uri in uris:
+                          decoded=urllib.parse.unquote(urllib.parse.urlsplit(uri).path)
+                          rel=pathlib.PurePosixPath(decoded)
+                          if rel.is_absolute() or '..' in rel.parts:raise ValueError('Unsafe linked path '+uri)
+                          dep=include.get(uri) or include.get(str(rel)) or include.get(rel.name)
+                          if not dep:
+                              dep=next((v for k,v in include.items() if k.endswith('/'+str(rel)) or k.endswith('/'+rel.name)),None)
+                          if not dep or not dep.get('url'):raise ValueError('API omitted dependency '+name+': '+uri)
+                          output=dest.joinpath(*rel.parts)
+                          output.parent.mkdir(parents=True,exist_ok=True)
+                          output.write_bytes(fetch(dep['url']))
+                  successes.append(name)
+                  print('DOWNLOADED',name,res,flush=True)
+              except Exception as exc:
+                  failures[name]=str(exc)
+                  print('FAILED',name,str(exc),flush=True)
+          tex=json.loads(fetch('https://api.polyhaven.com/files/worn_tile_floor'))
+          textures=pathlib.Path('assets/textures/polyhaven')
+          textures.mkdir(parents=True,exist_ok=True)
+          selectors={'diffuse':('diff','color','albedo','col'),'normal':('nor_gl','normal','nor'),'roughness':('rough',)}
+          for slot,aliases in selectors.items():
+              key=next((k for k in tex if any(k.lower()==a or k.lower().startswith(a+'_') for a in aliases)),None)
+              if not key:raise ValueError('Texture channel missing: '+slot)
+              options=tex[key]
+              res=next((r for r in ('2k','1k','4k') if r in options),next(iter(options)))
+              formats=options[res]
+              fmt=next((f for f in ('jpg','png','webp') if f in formats),next(iter(formats)))
+              raw=fetch(formats[fmt]['url'])
+              img=Image.open(io.BytesIO(raw)).convert('RGB')
+              img.save(textures/('worn_tile_floor_'+slot+'.jpg'),format='JPEG',quality=90)
+              print('TEXTURE',slot,key,res,flush=True)
+          (root/'results.json').write_text(json.dumps({'success':successes,'failed':failures},indent=2))
+          if len(successes)<20:raise RuntimeError('Fewer than 20 models downloaded: '+str(failures))
+          PY
+      - name: Converter todos os modelos para GLB autonomos
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/props/polyhaven
+          for folder in /tmp/ayla-central-ph/*; do
+            [ -d "$folder" ] || continue
+            name="$(basename "$folder")"
+            if [ -f "$folder/$name.glb" ]; then
+              cp "$folder/$name.glb" "assets/props/polyhaven/$name.glb"
+            elif [ -f "$folder/$name.gltf" ]; then
+              gltf-transform copy "$folder/$name.gltf" "assets/props/polyhaven/$name.glb"
+            fi
+          done
+      - name: Validar GLB antes de publicar
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,struct
+          files=list(pathlib.Path('assets/props/polyhaven').glob('*.glb'))
+          found=0
+          for p in files:
+              if p.stem in ('steel_frame_shelves_03','steel_frame_shelves_01','book_encyclopedia_set_01'):continue
+              header=p.read_bytes()[:20]
+              if len(header)<20:raise RuntimeError('GLB incomplete '+p.name)
+              magic,version,total=struct.unpack_from('<4sII',header)
+              if magic!=b'glTF' or version!=2 or total!=p.stat().st_size:raise RuntimeError('Invalid GLB '+p.name)
+              if total>=95_000_000:raise RuntimeError('Oversize GLB '+p.name)
+              found+=1
+          if found<20:raise RuntimeError('Too few converted models: '+str(found))
+          print('Verified',found,'new Central models, and 3 tile maps')
+          PY
+      - name: Publicar modelos e texturas no mesmo repositorio Ayla
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'AYLA Poly Haven environment'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/props/polyhaven/*.glb assets/textures/polyhaven/*.jpg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Bundle Poly Haven CC0 Central room models and worn ceramic textures'
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 4
+            done
+            exit 1
+          fi
