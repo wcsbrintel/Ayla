@@ -35,7 +35,10 @@ const puppeteer=require('puppeteer-core');
   console.log('ARCADE_DIAGNOSTICS',JSON.stringify(diagnostics));
   if(!diagnostics.root)throw Error('Original GLB cabinet never mounted');
   if(!diagnostics.arcadeMeshes.some(x=>/arcade-machine_body/i.test(x.name)&&x.enabled&&x.verts>0))throw Error('Original arcade body missing/invisible');
-  if(!diagnostics.arcadeMeshes.some(x=>x.name==='pec-man-arcade-display'&&x.parent==='pec-man-original-glb-root'))throw Error('PEC MAN display not remounted');
+  if(diagnostics.arcadeMeshes.some(x=>x.name==='pec-man-arcade-display'&&x.enabled))throw Error('Old mirrored PEC MAN display still visible');
+  if(diagnostics.arcadeMeshes.some(x=>x.name==='pec-man-marquee-display'&&x.enabled))throw Error('Old mirrored PEC MAN marquee still visible');
+  if(!diagnostics.arcadeMeshes.some(x=>/arcade-machine_screen_glow_primitive/i.test(x.name)&&x.enabled))throw Error('Original arcade screen is not visible');
+  if(!diagnostics.arcadeMeshes.some(x=>/arcade-machine_marquee_glow_primitive/i.test(x.name)&&x.enabled))throw Error('Original arcade marquee is not visible');
 
   const cabinet=await page.evaluate(()=>{
     const s=window.BABYLON.EngineStore.LastCreatedScene;
@@ -46,11 +49,14 @@ const puppeteer=require('puppeteer-core');
     const proxy=s.getMeshByName('interaction-target-pecman');
     const root=s.getTransformNodeByName('pec-man-arcade-cabinet');
     if(!cabinet||!body?.isEnabled(true)||body.getTotalVertices()<10)throw Error('New 3D arcade cabinet is not visible');
-    if(!display?.isEnabled(true)||display.parent!==cabinet)throw Error('PEC MAN display not mounted on GLB cabinet');
+    if(display?.isEnabled(true))throw Error('Old PEC MAN display is still overlaid on new cabinet');
+    if(s.getMeshByName('pec-man-marquee-display')?.isEnabled(true))throw Error('Mirrored legacy marquee is still visible');
+    if(!s.meshes.some(m=>/arcade-machine_screen_glow_primitive/i.test(m.name)&&m.isEnabled(true)))throw Error('Original arcade screen was hidden');
+    if(!s.meshes.some(m=>/arcade-machine_marquee_glow_primitive/i.test(m.name)&&m.isEnabled(true)))throw Error('Original arcade marquee was hidden');
     if(old?.isEnabled(true))throw Error('Old procedural cabinet still visible');
     if(!proxy?.isPickable||proxy.metadata?.interaction!=='pecman')throw Error('PEC MAN interaction lost');
     if(root?.metadata?.arcadeModel!=='assets/props/arcade-machine.glb')throw Error('GLB was not activated');
-    return {bodyVertices:body.getTotalVertices(),display:display.name,interactive:true};
+    return {bodyVertices:body.getTotalVertices(),originalScreen:true,originalMarquee:true,interactive:true};
   });
   console.log('ARCADE_MACHINE_GLB_VISIBLE',JSON.stringify(cabinet));
   const result=await page.evaluate(async()=>{
