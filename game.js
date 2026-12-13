@@ -791,49 +791,206 @@
     window.AYLAWall?.setLanguage(lang);
     window.AYLAWall?.setAuthorized(approvedSession);
 
-    // PEC MAN: compact arcade cabinet beside the east corridor.
+    // PEC MAN: a period-inspired upright arcade cabinet, in the existing east bay.
     const pecRoot=new B.TransformNode('pec-man-arcade-cabinet',scene);
     pecRoot.position.set(9.45,0,.6);
-    const pecBody=material('pec-man-cabinet','#172b29');
-    const pecTrim=material('pec-man-trim','#83bd70','#325533');
-    bx('pec-man-cabinet-body',.70,1.58,1.05,0,.79,0,pecBody,pecRoot).isPickable=false;
-    bx('pec-man-cabinet-plinth',.77,.16,1.12,0,.08,0,M.metal,pecRoot).isPickable=false;
-    bx('pec-man-cabinet-marquee',.20,.34,.98,-.39,1.65,0,pecTrim,pecRoot).isPickable=false;
-    bx('pec-man-cabinet-display-frame',.09,.70,.82,-.39,1.15,0,M.metal,pecRoot).isPickable=false;
-    bx('pec-man-cabinet-console',.18,.12,.76,-.43,.73,0,pecTrim,pecRoot).isPickable=false;
-    const pmTex=new B.DynamicTexture('pec-man-arcade-picture',{width:512,height:512},scene,true);
-    // The east-facing cabinet UVs were mirrored in the room: compensate on
-    // the display texture so PEC MAN reads left-to-right from Ayla's viewpoint.
-    pmTex.uScale=-1;pmTex.uOffset=1;
-    const pmCtx=pmTex.getContext();
-    pmCtx.fillStyle='#071a18';pmCtx.fillRect(0,0,512,512);
-    pmCtx.strokeStyle='#73d39e';pmCtx.lineWidth=12;pmCtx.strokeRect(22,22,468,468);
-    pmCtx.textAlign='center';pmCtx.font='bold 64px Arial';pmCtx.fillStyle='#c0f18c';pmCtx.fillText('PEC MAN',256,108);pmCtx.font='bold 22px Arial';pmCtx.fillStyle='#e7b76c';pmCtx.fillText('ARCADE / FLIPERAMA',256,142);
-    pmCtx.fillStyle='#87b9a8';
-    for(let line=0;line<5;line++)pmCtx.fillRect(75,154+line*53,363,7);
-    for(let dot=0;dot<9;dot++){pmCtx.fillStyle=dot%3===0?'#f5d783':'#b6ee9e';pmCtx.beginPath();pmCtx.arc(90+dot*41,355,7,0,Math.PI*2);pmCtx.fill();}
-    pmCtx.fillStyle='#c2eb6b';pmCtx.beginPath();pmCtx.moveTo(256,276);pmCtx.arc(256,276,42,.48,Math.PI*2-.48);pmCtx.closePath();pmCtx.fill();
-    pmTex.update();
-    const pmMaterial=new B.StandardMaterial('pec-man-arcade-illustrated-screen',scene);
-    pmMaterial.diffuseTexture=pmTex;pmMaterial.emissiveColor=new B.Color3(.5,.67,.42);pmMaterial.disableLighting=true;pmMaterial.backFaceCulling=false;
-    const pmPlane=B.MeshBuilder.CreatePlane('pec-man-arcade-display',{width:.77,height:.77},scene);
-    pmPlane.parent=pecRoot;pmPlane.position.set(-.47,1.15,0);pmPlane.rotation.y=-Math.PI/2;pmPlane.material=pmMaterial;pmPlane.metadata={interaction:'pecman'};
-    // Dedicated arcade controls: joystick, two play buttons, coin/credit slot.
-    const pecJoyMaterial=material('pec-man-joystick','#f0b95e','#382514');
-    const pecButtonRed=material('pec-man-play-red','#dc5b51','#3b1114');
-    const pecButtonBlue=material('pec-man-play-blue','#55cad9','#0d353f');
-    const joyStem=B.MeshBuilder.CreateCylinder('pec-man-joystick',{height:.21,diameter:.045,tessellation:10},scene);
-    joyStem.parent=pecRoot;joyStem.position.set(-.52,.84,-.22);joyStem.material=M.metal;
-    const joyBall=B.MeshBuilder.CreateSphere('pec-man-joystick-ball',{diameter:.13,segments:12},scene);
-    joyBall.parent=pecRoot;joyBall.position.set(-.52,.96,-.22);joyBall.material=pecJoyMaterial;
-    for(const [z,mat] of [[.12,pecButtonRed],[.32,pecButtonBlue]]){
-      const button=B.MeshBuilder.CreateSphere('pec-man-control-button',{diameter:.12,segments:12},scene);
-      button.parent=pecRoot;button.position.set(-.53,.83,z);button.scaling.y=.28;button.material=mat;
+    function arcadeMat(name,hex,roughness,metallic=0){
+      const m=new B.PBRMaterial('pec-man-'+name,scene);
+      m.albedoColor=B.Color3.FromHexString(hex);m.roughness=roughness;m.metallic=metallic;return m;
     }
-    bx('pec-man-coin-slot',.035,.14,.22,-.372,.39,.05,M.metal,pecRoot).isPickable=false;
-    const pecLight=new B.PointLight('pec-man-marquee-light',new B.Vector3(9.01,1.73,.6),scene);
-    pecLight.diffuse=B.Color3.FromHexString('#a0ed7d');pecLight.intensity=.28;pecLight.range=2.1;
-    navigation=window.AYLANavigationV8.create([...room.obstacles,...historic.obstacles,{x:9.45,z:.6,w:.82,d:1.19,tag:'pec-man-arcade'}]);
+    const pecWood=arcadeMat('walnut','#594237',.63);
+    const pecDark=arcadeMat('dark-walnut','#342920',.72);
+    const pecBrass=arcadeMat('aged-brass','#a68a53',.43,.63);
+    const pecBlack=arcadeMat('black-enamel','#202523',.48,.18);
+    const pecRubber=arcadeMat('rubber','#171b19',.88);
+    const pecRed=arcadeMat('burgundy','#9b3931',.35);
+    const pecGreen=arcadeMat('forest-green','#59765b',.36);
+    const pecCream=arcadeMat('ivory','#e1cf9c',.38);
+    function arcadeBox(n,w,h,d,x,y,z,m){
+      const mesh=bx('pec-man-'+n,w,h,d,x,y,z,m,pecRoot);mesh.isPickable=false;return mesh;
+    }
+    // Stacked cabinet sections with recessed screen, extended control deck,
+    // thick side cheeks and a separate illuminated marquee.
+    arcadeBox('foot',.94,.13,1.12,-.01,.065,0,pecDark);
+    arcadeBox('base',.76,.85,.98,.02,.53,0,pecWood);
+    arcadeBox('service-door',.035,.57,.73,-.379,.48,0,pecDark);
+    for(const z of [-.39,.39])arcadeBox('door-moulding',.055,.63,.032,-.39,.48,z,pecBrass);
+    arcadeBox('door-top',.055,.025,.8,-.39,.79,0,pecBrass);
+    arcadeBox('door-bottom',.055,.025,.8,-.39,.17,0,pecBrass);
+    arcadeBox('upper-housing',.77,.85,.98,.035,1.38,0,pecDark);
+    for(const z of [-.51,.51]){
+      arcadeBox('side-cheek',.82,1.68,.055,.015,.96,z,pecWood);
+      arcadeBox('side-inlay',.60,1.44,.012,.035,.96,z*1.06,pecDark);
+      arcadeBox('side-gilt-top',.65,.018,.016,.035,1.68,z*1.075,pecBrass);
+      arcadeBox('side-gilt-bottom',.65,.018,.016,.035,.24,z*1.075,pecBrass);
+    }
+    arcadeBox('crown',.94,.095,1.11,-.025,1.865,0,pecWood);
+    arcadeBox('crown-gilt',.96,.018,1.13,-.025,1.817,0,pecBrass);
+    arcadeBox('control-deck',.46,.11,.99,-.46,.98,0,pecDark);
+    arcadeBox('control-face',.42,.027,.88,-.46,1.048,0,pecBlack);
+    arcadeBox('control-front-brass',.025,.045,.99,-.70,.981,0,pecBrass);
+    arcadeBox('screen-bezel',.07,.68,.91,-.387,1.43,0,pecBrass);
+    arcadeBox('screen-gasket',.075,.626,.84,-.402,1.43,0,pecRubber);
+    arcadeBox('marquee-frame',.13,.245,.98,-.38,1.76,0,pecDark);
+    arcadeBox('marquee-upper-trim',.14,.025,.99,-.39,1.88,0,pecBrass);
+    function arcadeTexture(name,width,height,draw){
+      const texture=new B.DynamicTexture(name,{width,height},scene,true);
+      // Retain the west-facing UV correction used by the original cabinet.
+      texture.uScale=-1;texture.uOffset=1;
+      texture.wrapU=B.Texture.CLAMP_ADDRESSMODE;texture.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+      draw(texture.getContext(),width,height);texture.update();
+      return texture;
+    }
+    function arcadeFace(name,w,h,x,y,tex){
+      const mat=new B.StandardMaterial(name+'-material',scene);
+      mat.diffuseTexture=tex;mat.emissiveTexture=tex;
+      mat.emissiveColor=new B.Color3(.82,.82,.82);mat.disableLighting=true;mat.backFaceCulling=false;
+      const mesh=B.MeshBuilder.CreatePlane(name,{width:w,height:h},scene);
+      mesh.parent=pecRoot;mesh.position.set(x,y,0);mesh.rotation.y=-Math.PI/2;
+      mesh.material=mat;mesh.metadata={interaction:'pecman'};return mesh;
+    }
+    const marqueeTex=arcadeTexture('pec-man-marquee-art',1024,256,(ctx,w,h)=>{
+      ctx.fillStyle='#172620';ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle='#b69b64';ctx.lineWidth=8;ctx.strokeRect(15,15,w-30,h-30);
+      ctx.textAlign='center';ctx.font='bold 120px Georgia';ctx.fillStyle='#ead39b';ctx.fillText('PEC MAN',w/2,140);
+      ctx.font='24px monospace';ctx.fillStyle='#b0bf9f';ctx.fillText('AYLA  /  ARCADE',w/2,202);
+    });
+    arcadeFace('pec-man-marquee-display',.87,.19,-.457,1.755,marqueeTex);
+    const screenTex=arcadeTexture('pec-man-attract-screen',768,576,(ctx,w,h)=>{
+      ctx.fillStyle='#091817';ctx.fillRect(0,0,w,h);
+      ctx.textAlign='center';ctx.font='bold 34px monospace';ctx.fillStyle='#e7d19d';ctx.fillText('PEC MAN',w/2,47);
+      ctx.font='19px monospace';ctx.fillStyle='#a4bba6';ctx.fillText('AYLA / ARCADE',w/2,76);
+      const gx=66,gy=103,step=32,cols=21,rows=12;
+      ctx.strokeStyle='#6e9c78';ctx.lineWidth=5;ctx.strokeRect(gx-13,gy-13,(cols-1)*step+26,(rows-1)*step+26);
+      const walls=[[2,2,5,2],[8,2,4,2],[14,2,5,2],[2,5,4,2],[8,5,5,2],[15,5,4,2],[2,8,5,2],[9,8,3,2],[14,8,5,2]];
+      const blocked=(x,y)=>walls.some(([a,b,c,d])=>x>=a&&x<a+c&&y>=b&&y<b+d);
+      ctx.strokeStyle='#497a71';ctx.lineWidth=4;
+      for(const [x,y,a,b] of walls)ctx.strokeRect(gx+(x-.38)*step,gy+(y-.38)*step,(a-.24)*step,(b-.24)*step);
+      ctx.fillStyle='#e2c795';
+      for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(!blocked(x,y)){ctx.beginPath();ctx.arc(gx+x*step,gy+y*step,2.8,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle='#e9b854';ctx.beginPath();ctx.moveTo(gx+3*step,gy+4*step);ctx.arc(gx+3*step,gy+4*step,15,.53,Math.PI*2-.53);ctx.closePath();ctx.fill();
+      for(const [x,y,color] of [[13,4,'#b85249'],[17,7,'#739d9b']]){
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(gx+x*step,gy+y*step,13,Math.PI,0);ctx.lineTo(gx+x*step+13,gy+y*step+12);ctx.lineTo(gx+x*step-13,gy+y*step+12);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#e3e3cc';for(const dx of [-5,5]){ctx.beginPath();ctx.arc(gx+x*step+dx,gy+y*step,3,0,Math.PI*2);ctx.fill();}
+      }
+      ctx.fillStyle='#e5c58b';ctx.font='bold 22px monospace';ctx.fillText('PRESS E  /  START',w/2,536);
+    });
+    arcadeFace('pec-man-arcade-display',.78,.585,-.447,1.43,screenTex);
+    function arcadeCylinder(n,diam,h,x,y,z,m){
+      const mesh=B.MeshBuilder.CreateCylinder('pec-man-'+n,{diameter:diam,height:h,tessellation:24},scene);
+      mesh.parent=pecRoot;mesh.position.set(x,y,z);mesh.material=m;mesh.isPickable=false;return mesh;
+    }
+    arcadeCylinder('joystick-base',.18,.035,-.50,1.072,-.23,pecBrass);
+    arcadeCylinder('joystick-stem',.038,.15,-.50,1.15,-.23,pecBlack);
+    const joyBall=B.MeshBuilder.CreateSphere('pec-man-joystick-ball',{diameter:.115,segments:20},scene);
+    joyBall.parent=pecRoot;joyBall.position.set(-.50,1.245,-.23);joyBall.material=pecRed;joyBall.isPickable=false;
+    for(const [z,m] of [[.10,pecCream],[.28,pecGreen]]){
+      arcadeCylinder('button-ring',.124,.026,-.50,1.074,z,pecBrass);
+      arcadeCylinder('button-cap',.09,.028,-.50,1.095,z,m);
+    }
+    arcadeBox('coin-plate',.035,.18,.15,-.411,.48,.10,pecBrass);
+    arcadeBox('coin-slot',.009,.086,.019,-.433,.50,.10,pecBlack);
+    arcadeBox('coin-return',.011,.037,.09,-.433,.43,.10,pecBlack);
+    for(let k=0;k<5;k++)arcadeBox('speaker-vent',.018,.018,.39,-.426,.87+k*.023,0,pecBlack);
+    // Christmas tree: original CC0 Grab3D model, with a local low-cost evergreen
+    // stand-in until the selected GLB loads. Position in the south-wall bay
+    // between the -7.2 and -3.6 piers, beside the dossier desk.
+    const treeX=-5.4,treeZ=-8.16,treeHeight=1.92;
+    const treeRoot=new B.TransformNode('ayla-christmas-tree',scene);
+    treeRoot.position.set(treeX,-.053,treeZ);
+    const temporaryTree=new B.TransformNode('christmas-tree-local-preview',scene);
+    temporaryTree.parent=treeRoot;
+    const treeMaterials=[];
+    function treeMat(n,hex,metal=0,rough=.85){
+      const m=new B.PBRMaterial('christmas-'+n,scene);
+      m.albedoColor=B.Color3.FromHexString(hex);m.metallic=metal;m.roughness=rough;treeMaterials.push(m);return m;
+    }
+    const fir=[treeMat('fir-dark','#203d2b'),treeMat('fir-mid','#31543a'),treeMat('fir-tips','#496443')];
+    const bark=treeMat('bark','#594136');
+    const wicker=treeMat('wicker','#886443');
+    const gold=treeMat('gold','#bf9b50',.7,.28);
+    const red=treeMat('red','#a83c32',.38,.3);
+    const lightMat=treeMat('warm-bulbs','#f0d4a0',0,.45);
+    lightMat.emissiveColor=B.Color3.FromHexString('#ffe0a3').scale(.52);
+    function treeMesh(mesh,mat,x,y,z){mesh.parent=temporaryTree;mesh.position.set(x,y,z);mesh.material=mat;mesh.isPickable=false;return mesh;}
+    treeMesh(B.MeshBuilder.CreateCylinder('tree-wicker-basket',{height:.28,diameterTop:.52,diameterBottom:.40,tessellation:24},scene),wicker,0,.14,0);
+    treeMesh(B.MeshBuilder.CreateTorus('tree-basket-rim',{diameter:.51,thickness:.035,tessellation:30},scene),wicker,0,.285,0);
+    treeMesh(B.MeshBuilder.CreateCylinder('tree-trunk',{height:1.5,diameterTop:.035,diameterBottom:.08,tessellation:10},scene),bark,0,.83,0);
+    let seed=179;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+    // Sprigs are batched by color to keep draw calls low on Windows and Mac.
+    const sprigs=[[],[],[]];
+    for(let tier=0;tier<12;tier++){
+      const y=.40+tier*.112,r=.61*(1-tier/12)+.045;
+      const count=Math.max(5,Math.round(r*34));
+      for(let j=0;j<count;j++){
+        const a=(j/count)*Math.PI*2+tier*.81+(rnd()-.5)*.18;
+        const len=r*(.80+rnd()*.20),thick=.12*(1-tier/18);
+        const mesh=B.MeshBuilder.CreateCylinder('fir-sprig',{height:len,diameterTop:.018,diameterBottom:thick,tessellation:7},scene);
+        const dir=new B.Vector3(Math.cos(a),-.26,Math.sin(a)).normalize();
+        const axis=B.Vector3.Cross(B.Axis.Y,dir).normalize();
+        mesh.rotationQuaternion=B.Quaternion.RotationAxis(axis,Math.acos(B.Vector3.Dot(B.Axis.Y,dir)));
+        mesh.position.set(Math.cos(a)*len*.47,y-.035,Math.sin(a)*len*.47);
+        sprigs[(j+tier)%3].push(mesh);
+      }
+    }
+    for(let i=0;i<sprigs.length;i++){
+      const merged=B.Mesh.MergeMeshes(sprigs[i],true,true);
+      if(merged)treeMesh(merged,fir[i],0,0,0);
+    }
+    for(let j=0;j<38;j++){
+      const y=.47+(j%10)*.119,a=j*2.39996,r=.60*(1-(y-.42)/1.47);
+      const sphere=B.MeshBuilder.CreateSphere('tree-bauble',{diameter:j%3===0?.085:.065,segments:10},scene);
+      treeMesh(sphere,j%3===0?gold:red,Math.cos(a)*r,y,Math.sin(a)*r);
+    }
+    for(let j=0;j<30;j++){
+      const y=.48+j*.043,a=j*1.24,r=.60*(1-(y-.42)/1.46);
+      treeMesh(B.MeshBuilder.CreateSphere('tree-warm-light',{diameter:.024,segments:6},scene),lightMat,Math.cos(a)*r,y,Math.sin(a)*r);
+    }
+    // Solid five-point star, using a small fan of triangles on both sides.
+    const star=new B.Mesh('tree-gold-star',scene),sv=[],si=[];
+    for(const z of [-.018,.018]){
+      sv.push(0,0,z);for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.059:.137;sv.push(Math.cos(a)*r,Math.sin(a)*r,z);}
+    }
+    for(let i=0;i<10;i++){const n=(i+1)%10;si.push(0,1+n,1+i,11,12+i,12+n,1+i,1+n,12+n,1+i,12+n,12+i);}
+    const starData=new B.VertexData();starData.positions=sv;starData.indices=si;const sn=[];B.VertexData.ComputeNormals(sv,si,sn);starData.normals=sn;starData.applyToMesh(star);treeMesh(star,gold,0,1.785,0);
+    // Try the repository copy first, then the exact lighter Grab3D original.
+    // Asset containers keep imports invisible until the model is normalized.
+    const treeSources=[
+      ['assets/decor/','realistic-christmas-tree-light.glb'],
+      ['https://grab3d.com/dl/realistic-christmas-tree/','realistic-christmas-tree-light.glb']
+    ];
+    async function loadChristmasTree(){
+      for(const [root,file] of treeSources){
+        let container=null,importedRoot=null;
+        try{
+          container=await B.SceneLoader.LoadAssetContainerAsync(root,file,scene,undefined,'.glb');
+          const meshes=container.meshes.filter(m=>m.getTotalVertices?.()>0);
+          if(!meshes.length)throw Error('Christmas tree has no renderable meshes');
+          importedRoot=new B.TransformNode('christmas-tree-grab3d',scene);
+          const nodes=[...container.meshes,...container.transformNodes];
+          const nodeSet=new Set(nodes);
+          for(const n of nodes){if(!n.parent||!nodeSet.has(n.parent))n.parent=importedRoot;}
+          let min=new B.Vector3(Infinity,Infinity,Infinity),max=new B.Vector3(-Infinity,-Infinity,-Infinity);
+          for(const m of meshes){m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;min=B.Vector3.Minimize(min,b.minimumWorld);max=B.Vector3.Maximize(max,b.maximumWorld);m.isPickable=false;}
+          const height=max.y-min.y;
+          if(!Number.isFinite(height)||height<=0)throw Error('Invalid Christmas tree bounds');
+          const scale=treeHeight/height;
+          importedRoot.scaling.setAll(scale);
+          importedRoot.position.set(-(min.x+max.x)*scale/2,-min.y*scale,-(min.z+max.z)*scale/2);
+          importedRoot.parent=treeRoot;
+          container.addAllToScene();
+          temporaryTree.setEnabled(false);
+          window.AYLAChristmasTree={status:'original',source:root+file,position:{x:treeX,z:treeZ}};
+          return;
+        }catch(err){try{container?.dispose();importedRoot?.dispose();}catch(e){}console.warn('[AYLA] Christmas tree asset unavailable:',root+file,err);}
+      }
+      window.AYLAChristmasTree={status:'local-preview',position:{x:treeX,z:treeZ}};
+    }
+    window.AYLAChristmasTree={status:'loading',position:{x:treeX,z:treeZ}};
+    loadChristmasTree().catch(err=>console.warn('[AYLA] Christmas tree:',err));
+    navigation=window.AYLANavigationV8.create([...room.obstacles,...historic.obstacles,
+      {x:9.37,z:.6,w:1.30,d:1.13,tag:'pec-man-arcade'},
+      {x:treeX,z:treeZ,w:1.36,d:1.27,tag:'christmas-tree'}]);
     crowd=window.AYLACrowdV9.create(B,scene,navigation,ayla,winston,()=>playerActive&&!activePanel&&!cinematicPending,()=>lang,surubim.collider);
     function peopleExcept(actor){
       return [ayla,winston,...(crowd?.actors||[]).map(c=>c.actor)].filter(a=>a&&a!==actor)
