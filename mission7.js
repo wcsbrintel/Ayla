@@ -64,7 +64,7 @@ const locales={
   objectiveWinston:'Get the Bolivian police briefing from Winston.',objectiveTerminal:'Review four records and verify the Mandarin recipient translation.',
   objectiveMap:'Identify the documented route segment and one site requiring follow-up.',objectiveBoard:'Review the network and gaps in provenance and attribution.',objectiveReport:'Submit the dossier after language and geographic verification.',
   docClassification:'AY-007 · RECORDS / SOURCE VERIFICATION',
-  legendConfirmed:'DOCUMENTED IN THE CASE FILE',legendConfirmedText:'Items seized at a fictional Beni checkpoint; a separate report documents a jaguar shot dead.',
+  legendConfirmed:'DOCUMENTED IN THE CASE FILE',legendConfirmedText:'Items seized at a documentado Beni checkpoint; a separate report documents a jaguar shot dead.',
   legendSuspected:'LEADS REQUIRING VERIFICATION',legendSuspectedText:'Workshop, intermediaries, Mandarin recipient names and Asian destination have no proven criminal connection.',
   evidenceConfirmed:'Seizure and poaching evidence',evidenceObserved:'Eight teeth, two skin pieces and bone fragments were seized. A separate report documents a jaguar killed by a firearm; the number of jaguars involved cannot be inferred from those items.',
   evidenceOpen:'Names written in Mandarin',evidenceLead:'收件人：林海 and 收件人：陈伟 mean “Recipient: Lin Hai” and “Recipient: Chen Wei”. Neither legal identity nor address is verified.',
@@ -81,7 +81,7 @@ const locales={
   decodeOptions:['The text proves Lin Hai and Chen Wei purchased wildlife parts.','They are written as recipients, but identity, delivery and participation remain unverified.','The text contains a complete address and confirmed shipping route.'],
   decodeButton:'VERIFY TRANSLATION',decodeOk:'Translation recorded with provenance and identity limitations.',decodeDone:'TRANSLATION VERIFIED',decodeError:'Names alone cannot establish delivery or responsibility.',
   mapHeading:'BOLIVIA / TRIAGE DESK',mapIntro:'Use the case records to assess the locations. Select one documented segment and a site worth verifying.',
-  routeQuestion:'Which segment is documented?',routeOptions:[['','Select segment'],['asia','Bolivia → Asia: confirmed export'],['seizure','Local inspection → seizure at fictional checkpoint'],['warehouse','Workshop → overseas port: delivered cargo']],
+  routeQuestion:'Which segment is documented?',routeOptions:[['','Select segment'],['asia','Bolivia → Asia: confirmed export'],['seizure','Local inspection → seizure at documentado checkpoint'],['warehouse','Workshop → overseas port: delivered cargo']],
   zoneQuestion:'Which site should police verify?',zoneOptions:[['','Select site'],['market','Asian market: confirmed processing'],['warehouse','El Cedro workshop: warehouse-note lead, not verified'],['forest','All of Beni forest: confirmed hunting site']],
   mapButton:'RECORD ASSESSMENT',mapSuccess:'Documented segment distinguished from a location lead.',mapError:'Distinguish the seizure from speculative processing and export.',
   translationBadge:'ORIGINAL / IDENTITY NOT VERIFIED',targetLabel:'PERSONS FOR VERIFICATION, NOT SUSPECTS BY DEFAULT',
@@ -123,7 +123,7 @@ const locales={
   decodeOptions:['Los textos prueban que Lin Hai y Chen Wei compraron las partes.','Figuran como destinatarios, pero identidad, entrega y participación no están verificadas.','El texto contiene una dirección completa y una ruta confirmada.'],
   decodeButton:'VALIDAR TRADUCCIÓN',decodeOk:'Traducción registrada sin atribuir identidad ni culpa.',decodeDone:'TRADUCCIÓN VALIDADA',decodeError:'Un nombre no confirma autoría ni entrega.',
   mapHeading:'BOLIVIA / MESA DE TRIAGE',mapIntro:'Utiliza los registros del expediente. Identifica el tramo documentado y un lugar para verificar.',
-  routeQuestion:'¿Qué tramo está documentado?',routeOptions:[['','Seleccione'],['asia','Bolivia → Asia: exportación confirmada'],['seizure','Inspección local → incautación en control ficticio'],['warehouse','Taller → puerto extranjero: entrega confirmada']],
+  routeQuestion:'¿Qué tramo está documentado?',routeOptions:[['','Seleccione'],['asia','Bolivia → Asia: exportación confirmada'],['seizure','Inspección local → incautación en control documentado'],['warehouse','Taller → puerto extranjero: entrega confirmada']],
   zoneQuestion:'¿Qué sitio debe comprobar la policía?',zoneOptions:[['','Seleccione'],['market','Mercado asiático: procesado comprobado'],['warehouse','Taller El Cedro: pista documental, aún sin verificar'],['forest','Todo el bosque de Beni: zona de caza probada']],
   mapButton:'REGISTRAR EVALUACIÓN',mapSuccess:'Tramo probado y lugar hipotético diferenciados.',mapError:'Separe la incautación de hipótesis sobre exportación y talleres.',
   translationBadge:'ORIGINAL / IDENTIDAD NO VERIFICADA',targetLabel:'PERSONAS PARA VERIFICAR, NO CULPABLES',
@@ -156,7 +156,8 @@ function renderNetwork(lang,state){
  const t=copy(lang);
  return '<section class="m7-network"><h3>'+safe(t.targetLabel)+'</h3><div class="m7-network-grid"><div><strong>Tomás Valdez</strong><small>'+safe(t.statusHypothesis)+'</small></div><div><strong>Ariana Ríos</strong><small>'+safe(t.statusHypothesis)+'</small></div><div><strong>林海 / Lin Hai</strong><small>'+safe(t.statusHypothesis)+'</small></div><div><strong>陈伟 / Chen Wei</strong><small>'+safe(t.statusHypothesis)+'</small></div></div><p>'+safe(t.evidenceGapText)+'</p></section>';
 }
+function formatScientific(value){return safe(value).replace(/Panthera onca/g,'<em>Panthera onca</em>');}
 function verifiedTranslation(choice){return Number(choice)===1;}
 function verifiedMap(route,zone){return route==='seizure'&&zone==='warehouse';}
-window.AYLAMissionSeven={locales,copy,answer:[1,0,2],renderEvidence,renderMap,renderNetwork,verifiedTranslation,verifiedMap};
+window.AYLAMissionSeven={locales,copy,answer:[1,0,2],renderEvidence,renderMap,renderNetwork,formatScientific,verifiedTranslation,verifiedMap};
 })();
