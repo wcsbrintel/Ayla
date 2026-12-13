@@ -145,6 +145,7 @@
       .replace(/(?:\.\d{3}|[_-]\d+)$/,'').toLowerCase()
       .replace(/[^a-z]/g,'');
     const aliases={
+      run:['run','running','sprint'],
       idle:['idle','standing','stand','breathing'],
       walk:['walk','walking','locomotion','walkneutral','walkcycle'],
       talk:['talk','talking','speak','gestictalk'],
@@ -160,6 +161,7 @@
     actor.animationClips=()=>[...stages].map(([key,group])=>({key,name:group.name,tracks:group.targetedAnimations?.length||0}));
     actor.currentAnimation=()=>active?.name||null;
     const name = cfg.name || (cfg.isWinston ? 'Winston' : 'Ayla');
+    const isJungleExplorer=name==='Ayla'&&cfg.asset==='jungle-explorer-rigged.glb';
     actor.visualVersion = '0.7';
     actor.characterType = 'rigged-textured';
     actor.isRiggedReady = ()=>ready;
@@ -176,7 +178,7 @@
     function play(action,speed=1){
       const group=clipFor(action);
       if(!group)return;
-      if(active!==group || group.isPlaying===false){
+      if(active!==group || group.isPlaying===false || (isJungleExplorer && current==='Idle')){
         if(active && active!==group)active.stop();
         group.stop();
         group.reset();
@@ -187,9 +189,32 @@
       active.speedRatio=speed;
       current=action;
     }
+    // Grab3D's rigged Jungle Explorer includes Walk and Run, but no Idle clip.
+    // Freeze the imported skeleton at a standing point of Walk while stationary;
+    // do not run the motion cycle when no directional input is supplied.
+    function poseExplorerIdle(){
+      const walk=stages.get('walk');
+      if(!walk)return;
+      if(active)active.stop();
+      walk.stop();
+      walk.reset();
+      walk.start(true,1,walk.from,walk.to,false);
+      walk.goToFrame(walk.from+(walk.to-walk.from)*0.15);
+      walk.pause();
+      active=walk;
+      current='Idle';
+    }
     actor.animate=function(dt,moving,sprint,now){
       if(!ready){if(forceLocal)origAnimate(dt,moving,sprint,now);return;}
       let next='Idle';
+      if(isJungleExplorer){
+        if(!moving){
+          if(current!=='Idle')poseExplorerIdle();
+          return;
+        }
+        play(sprint&&stages.has('run')?'Run':'Walk',sprint?1.0:1.0);
+        return;
+      }
       if(moving)next='Walk';
       else if(talking)next=cfg.isWinston?'Talk':'Confident';
       else if(seated&&actor.supportsSeatedAnimation())next=[...stages.keys()].find(k=>/^sit(?:ting|ted)?(?:[ _-]|$)/i.test(k))||'Idle';
@@ -289,7 +314,7 @@
           const key=normalizeClip(label);
           if(key && !stages.has(key))stages.set(key,group);
         }
-        if(!stages.has('idle'))throw new Error('Idle animation missing');
+        if(!stages.has('idle')&&!isJungleExplorer)throw new Error('Idle animation missing');
         if(!stages.has('walk')){
           console.warn('[AYLA] Walk clip not found for',name,'available clips:',actor.animationClips());
           throw new Error('Original walking animation is missing');
@@ -297,7 +322,8 @@
         if(!(stages.get('walk').targetedAnimations||[]).length){
           throw new Error('Original walking animation has no tracks');
         }
-        play('Idle');
+        if(isJungleExplorer)poseExplorerIdle();
+        else play('Idle');
         // A successful HTTP request does not guarantee a drawable WebGL avatar.
         // Check that at least one textured mesh survived wardrobe filtering
         // and compiled its Babylon material before hiding the local model.
@@ -324,7 +350,8 @@
         // The rig and its shaders are ready; make the visibility swap atomically.
         ready=true;
         actor.riggedAsset=asset;
-        actor.characterType='rigged-textured';
+        if(isJungleExplorer)actor.characterType='jungle-explorer-rigged';
+        actor.characterType=isJungleExplorer?'jungle-explorer-rigged':'rigged-textured';
         legacyMeshes.forEach(m=>m.setEnabled(false));
         setStatus(name,'ready',{asset,source:library});
         document.dispatchEvent(new CustomEvent('ayla-character-ready',{detail:{name,asset,source:library}}));
