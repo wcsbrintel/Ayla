@@ -741,7 +741,7 @@
     if (!window.AYLACharacterFactory) {
       throw new Error('AYLACharacterFactory did not load. Refresh the page.');
     }
-    ayla=window.AYLACharacterFactory.create(B,scene,{name:'Ayla',x:0,z:1.2,isWinston:false});
+    ayla=window.AYLACharacterFactory.create(B,scene,{name:'Ayla',x:0,z:1.2,isWinston:false,asset:'jungle-explorer-rigged.glb'});
     winston=window.AYLACharacterFactory.create(B,scene,{name:'Winston',x:-5.7,z:-2.3,isWinston:true});
     winston.root.rotation.y=1.3;
     const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.65,z:-3.18},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-8.0,z:-8.05},{id:'pecman',x:8.6,z:.6},{id:'winstonOffice',x:4.95,z:-8.52}];
