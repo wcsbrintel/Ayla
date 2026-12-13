@@ -31,10 +31,15 @@ function install(B,scene){
     const r=new B.TransformNode('central-preview-'+spec.id,scene);
     r.position.set(spec.x,spec.y,spec.z);
     const size=spec.max||.4;
-    if(spec.type==='table'){
-      box(spec.id+'-top',spec.w,.085,spec.d,0,.99,0,wood,r);
+    if(spec.type==='table'||spec.type==='seating'){
+      const height=spec.type==='seating'?.76:.99;
+      box(spec.id+'-top',spec.w,.085,spec.d,0,height,0,wood,r);
       for(const sx of [-1,1])for(const sz of [-1,1])
-        box(spec.id+'-leg',.11,.91,.11,sx*(spec.w/2-.19),.48,sz*(spec.d/2-.19),wood,r);
+        box(spec.id+'-leg',.11,height-.10,.11,sx*(spec.w/2-.19),(height-.10)/2,sz*(spec.d/2-.19),wood,r);
+      if(spec.type==='seating')for(const dir of [-1,1]){
+        box(spec.id+'-chair-seat',.48,.05,.45,dir*(spec.w*.5+.37),.47,0,wood,r);
+        box(spec.id+'-chair-back',.48,.63,.07,dir*(spec.w*.5+.64),.70,0,wood,r);
+      }
     }else if(spec.type==='laptop'){
       box(spec.id+'-base',size,.055,size*.7,0,.04,0,ceramic,r);
       const screen=box(spec.id+'-lid',size,.32,.035,0,.22,size*.33,ceramic,r);
@@ -219,8 +224,8 @@ function install(B,scene){
   const ground=[
     {slug:'metal_stool_03',x:6.45,z:-4.42,max:.56},
     {slug:'vintage_suitcase',x:-9.95,z:-7.45,max:.71},
-    {slug:'rubber_boots',x:7.12,z:4.76,max:.55,scaleFactor:4},
-    {slug:'rubber_boots',x:8.14,z:4.76,max:.55,scaleFactor:4},
+    {slug:'rubber_boots',x:7.48,z:5.1,max:.55,scaleFactor:4},
+    {slug:'rubber_boots',x:9.90,z:5.1,max:.55,scaleFactor:4},
     {slug:'old_military_crate',x:-7.90,z:6.85,max:.67}
   ];
   ground.forEach((g,i)=>tasks.push(load({id:'ground-'+i,type:'metal',y:0,...g})));
@@ -240,12 +245,18 @@ function install(B,scene){
   // Reading tools on two separate workstations; laid horizontally on the desk.
   for(const [i,x,z] of [[0,-7.05,-7.38],[1,6.45,4.36]])
     tasks.push(load({id:'magnifier-'+i,slug:'magnifying_glass_01',type:'metal',x,y:1.13,z,w:.33,h:.095,d:.35,yaw:Math.PI/6}));
-  // Office stationery is kept in practical positions near work computers.
-  for(const [i,x,z] of [[0,4.6,-2.95],[1,-8.95,-7.29],[2,4.66,4.42],[3,-6.63,5.61]]){
-    const paper=box('office-note-'+i,.25,.013,.32,x,1.14,z,ceramic);
-    paper.rotation.y=i*.45;
-  }
-  tasks.push(load({id:'coffee-seating',slug:'outdoor_table_chair_set_01',type:'table',
+  // Four original Poly Haven stationery assets, each anchored on a different
+  // desk to avoid collisions and unnecessary duplication.
+  const stationery=[
+    {slug:'stationery_supplies',x:4.65,z:-2.93,w:.35,h:.28,d:.35},
+    {slug:'clipboard',x:-8.92,z:-7.30,w:.39,h:.045,d:.48},
+    {slug:'office_notepads',x:4.65,z:4.44,w:.42,h:.07,d:.32},
+    {slug:'binder_notebook',x:-6.66,z:5.60,w:.38,h:.085,d:.42}
+  ];
+  stationery.forEach((p,i)=>tasks.push(load({id:'office-stationery-'+i,
+    type:'stationery',x:p.x,y:1.13,z:p.z,w:p.w,h:p.h,d:p.d,slug:p.slug})));
+
+  tasks.push(load({id:'coffee-seating',slug:'outdoor_table_chair_set_01',type:'seating',
     x:-8.65,y:0,z:1.75,w:2.0,d:1.75,h:.79}));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
   tasks.push(load({id:'coffee-cart',slug:'CoffeeCart_01',type:'cart',
