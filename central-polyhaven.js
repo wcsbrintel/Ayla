@@ -113,39 +113,72 @@ function install(B,scene){
   // Replace the board floor built by v9 with the requested tile material.
   const oldFloor=scene.meshes.filter(m=>m.name==='v9-floor-board'||m.name==='v9-board-seam');
   for(const m of oldFloor)m.setEnabled(false);
-  const tile=B.MeshBuilder.CreateGround('central-worn-tile-floor',{width:23.49,height:18.83,subdivisions:1},scene);
+  const tile=B.MeshBuilder.CreateGround('central-interior-tile-floor',{width:23.49,height:18.83,subdivisions:1},scene);
   tile.position.y=-.056;tile.isPickable=false;
-  const tileMat=new B.PBRMaterial('central-worn-tile-polyhaven',scene);
+  const tileMat=new B.PBRMaterial('central-interior-tiles-polyhaven',scene);
   tileMat.albedoColor=new B.Color3(1,1,1);tileMat.roughness=.82;tileMat.metallic=0;
-  const texBase='assets/textures/polyhaven/worn_tile_floor_';
+  const texBase='assets/textures/polyhaven/interior_tiles_';
   const diffuse=new B.Texture(texBase+'diffuse.jpg',scene,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,
     ()=>{state.floor='original';},()=>{state.floor='fallback';tileMat.albedoTexture=null;tileMat.albedoColor=B.Color3.FromHexString('#6f665e');});
   diffuse.uScale=7;diffuse.vScale=6;tileMat.albedoTexture=diffuse;
   const normal=new B.Texture(texBase+'normal.jpg',scene,false,false);normal.uScale=7;normal.vScale=6;
   tileMat.bumpTexture=normal;tileMat.bumpTexture.level=.35;
   tile.material=tileMat;
-  // Hide worktable replacements only after a full exact Poly Haven table loaded.
-  const tasks=[];
-  const allSceneNodes=()=>[...scene.transformNodes,...scene.meshes];
-  for(const [i,d] of desks.entries()){
-    const root=scene.getTransformNodeByName('f10-solid-walnut-desk-'+i);
-    const old=allSceneNodes().filter(n=>n===root||n.parent===root);
-    tasks.push(load({id:'table-'+i,slug:'WoodenTable_01',type:'table',
-      x:d.x,y:0,z:d.z,w:d.w,d:d.d,h:1.12,onSuccess:()=>{if(root)root.setEnabled(false);}}));
+  // Poly Haven materials on the actual architectural meshes, not an image
+  // painted over the scene. Keep each texture reusable with UV tiling.
+  function texturedMaterial(name,slug,u,v){
+    const m=new B.PBRMaterial('central-'+name,scene);
+    m.metallic=0;m.roughness=.9;
+    const base='assets/textures/polyhaven/'+slug+'_';
+    const albedo=new B.Texture(base+'diffuse.jpg',scene,false,false);
+    albedo.uScale=u;albedo.vScale=v;m.albedoTexture=albedo;
+    const normal=new B.Texture(base+'normal.jpg',scene,false,false);
+    normal.uScale=u;normal.vScale=v;normal.level=.18;m.bumpTexture=normal;
+    return m;
   }
+  const cedar=texturedMaterial('cedar-walls','japanese_cedar_planks',2.4,1.55);
+  const brick=texturedMaterial('lower-red-brick','red_brick_floor',2.0,.8);
+  const pine=texturedMaterial('coated-pine-trim','coated_pine',1.3,1.0);
+  for(const m of scene.meshes){
+    if(/^v9-(north-plaster|south-plaster-segment|south-plaster-lintel|west-plaster|east-plaster)$/.test(m.name))m.material=cedar;
+    else if(/^v9-(wainscot|lower-panel)$/.test(m.name))m.material=brick;
+    else if(/^v9-(wainscot-cap|mid-rail|ceiling-beam|crossbeam|north-pier|south-pier|east-pier|west-pier)$/.test(m.name))m.material=pine;
+  }
+  // Rebuild the working tables using the exact Poly Haven model.
+  const tasks=[];
+  // The legacy desk series uses named IDs, not numeric indices. Disable all
+  // procedural tables and their trim before drawing the original Poly Haven ones.
+  for(const n of [...scene.transformNodes])if(n.name.startsWith('f10-solid-walnut-desk-'))n.setEnabled(false);
+  for(const m of scene.meshes)if(['deskTop','deskLeg','v9-desk-leather','v9-desk-edge','v9-desk-front'].includes(m.name))m.setEnabled(false);
+  desks.forEach((d,i)=>tasks.push(load({id:'table-'+i,slug:'WoodenTable_01',type:'table',
+    x:d.x,y:0,z:d.z,w:d.w,d:d.d,h:1.12})));
+  // Remove superseded loose material on top of workstations, never wall displays,
+  // documents used in missions, interaction anchors or the new Poly Haven objects.
+  const legacySurfaceNames=new Set([
+    'paperReport','fileBand','documents','evidenceBox','folders',
+    'fieldcase','fieldcaseLid','fieldcaseLatch',
+    'v9-document-stack','v9-folio','v9-phone-base','v9-dial',
+    'v9-phone-handset','v9-binocular-tube','v9-binocular-bridge'
+  ]);
+  for(const m of scene.meshes)if(legacySurfaceNames.has(m.name))m.setEnabled(false);
+  for(const n of [...scene.transformNodes])if(n.name==='v9-rotary-phone'||n.name==='v9-field-optics'||n.name.startsWith('f10-bankers-lamp-')||n.name==='v9-bankers-lamp')n.setEnabled(false);
+  for(const m of scene.meshes)if(m.name.startsWith('v9-lamp-'))m.setEnabled(false);
+  // Four workstations retain their E-interaction points. Hide their older
+  // oversized monitor shells and keyboards to prevent geometry overlap.
+  for(const m of scene.meshes)if(['monitorCase','screen','stand','keyboard','screenGlyph'].includes(m.name))m.setEnabled(false);
+  // The secured screen stays active for pointer targeting, but no longer draws
+  // an extra floating black panel behind the new laptop.
+  const restricted=scene.getMeshByName('ayla-restricted-monitor-face');
+  if(restricted){restricted.visibility=.002;restricted.position.set(.85,1.49,-.24);}
+
   // Keep the working secure-login terminal on the OSINT desk. The other
   // laptops are decorative and never intercept a functional screen click.
   const laptops=[
-    {x:3.85,z:-3.25,id:'osint'}, {x:-8.4,z:-8.1,id:'report'},
-    {x:5.0,z:4.0,id:'evidence'}, {x:-6.4,z:5.55,id:'archive'}
+    {x:4.05,z:-3.40,id:'osint'}, {x:-8.2,z:-8.12,id:'report'},
+    {x:5.55,z:4.08,id:'evidence'}, {x:-5.7,z:5.65,id:'archive'}
   ];
   laptops.forEach(p=>tasks.push(load({id:'laptop-'+p.id,slug:'classic_laptop',type:'laptop',
-    x:p.x,y:1.13,z:p.z,max:.70,w:.76,h:.54,d:.63,onSuccess:()=>{
-      if(p.id!=='osint')return;
-      // Hide just the left terminal's legacy monitor; right secure display stays functional.
-      const terminal=scene.transformNodes.find(n=>n.name==='desk'&&Math.abs(n.position.x-4.7)<.05&&Math.abs(n.position.z+3.3)<.05);
-      for(const m of scene.meshes)if(m.parent===terminal&&['monitorCase','screen','stand','keyboard','screenGlyph'].includes(m.name)&&m.position.x<0)m.setEnabled(false);
-    }})));
+    x:p.x,y:1.13,z:p.z,max:.70,w:.76,h:.54,d:.63})));
   // Exactly 2-3 distinct objects per table; the small cigarette collection counts as one set.
   const props=[
     [{slug:'potted_plant_02',type:'plant'},{slug:'seadogs_compass',type:'metal'},{slug:'desk_lamp_arm_01',type:'metal'}],
@@ -153,16 +186,24 @@ function install(B,scene){
     [{slug:'industrial_pipe_lamp',type:'metal'},{slug:'bronze_shark_statue',type:'metal'},{slug:'cigarette_case',type:'metal',group:'cigarettes'}],
     [{slug:'concrete_cat_statue',type:'metal'},{slug:'gothic_statue',type:'metal'},{slug:'potted_plant_02',type:'plant'}]
   ];
+  // Separated desk zones: laptop in the left center; three small props
+  // on right/back or along the opposite edge. No stochastic pileups.
+  const zoneOffsets=[
+    [[.98,-.40],[1.43,.27],[.60,.43]],
+    [[-1.20,.36],[.98,.39],[1.35,-.37]],
+    [[-1.12,-.39],[.14,.43],[1.16,.34]],
+    [[-1.24,.34],[.10,-.39],[1.24,.36]]
+  ];
   desks.forEach((d,i)=>props[i].forEach((p,j)=>{
-    const px=d.x+(j-1)*d.w*.29,pz=d.z+(j%2?.25:-.24);
-    const max=p.type==='plant'?.37:.29;
+    const [dx,dz]=zoneOffsets[i][j],px=d.x+dx,pz=d.z+dz;
+    const max=p.type==='plant'?.33:.27;
     tasks.push(load({id:'desktop-'+i+'-'+j,slug:p.slug,type:p.type,
-      x:px,y:1.13,z:pz,max,w:max,h:max*1.3,d:max}));
+      x:px,y:1.13,z:pz,max,w:max,h:max*1.25,d:max}));
     if(p.group==='cigarettes'){
       tasks.push(load({id:'desktop-lighter',slug:'vintage_lighter',type:'metal',
-        x:px+.28,y:1.13,z:pz,max:.12}));
+        x:px+.22,y:1.13,z:pz-.24,max:.11}));
       tasks.push(load({id:'desktop-pack',slug:'cigarette_pack',type:'metal',
-        x:px-.25,y:1.13,z:pz,max:.16}));
+        x:px-.22,y:1.13,z:pz-.24,max:.13}));
     }
   }));
   const ground=[
@@ -174,7 +215,7 @@ function install(B,scene){
   ground.forEach((g,i)=>tasks.push(load({id:'ground-'+i,type:'metal',y:0,...g})));
   // Paintings and lights on real walls, not floating in the circulation space.
   const walls=[
-    {slug:'dartboard',x:8.8,y:2.85,z:9.35,yaw:Math.PI,w:.68,h:.68,d:.12},
+    {slug:'dartboard',x:11.49,y:1.78,z:2.80,yaw:-Math.PI/2,w:.73,h:.73,d:.14},
     {slug:'industrial_wall_lamp',x:-3.5,y:3.85,z:9.34,yaw:Math.PI,w:.52,h:.78,d:.25},
     {slug:'industrial_caged_sconce',x:8.5,y:3.95,z:-9.28,w:.52,h:.75,d:.26},
     {slug:'wall_clock',x:-8.8,y:4.0,z:-9.27,w:.72,h:.72,d:.15},
@@ -185,7 +226,7 @@ function install(B,scene){
   walls.forEach((p,i)=>tasks.push(load({id:'wall-'+i,type:'wall',max:.75,...p})));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
   tasks.push(load({id:'coffee-cart',slug:'CoffeeCart_01',type:'cart',
-    x:-10.55,y:0,z:1.6,w:1.15,h:1.4,d:.72}));
+    x:-10.15,y:0,z:1.6,w:2.30,h:2.8,d:1.44}));
   tasks.push(load({id:'sofa',slug:'sofa_02',type:'sofa',
     x:-.3,y:0,z:7.4,w:2.3,h:1.12,d:1.0,yaw:Math.PI}));
   tasks.push(load({id:'plant-corner-west',slug:'potted_plant_01',type:'plant',
@@ -193,7 +234,7 @@ function install(B,scene){
   tasks.push(load({id:'plant-corner-east',slug:'potted_plant_01',type:'plant',
     x:9.75,y:0,z:7.45,w:.86,h:1.55,d:.86,max:1.1}));
   obstacles.push(
-    {x:-10.55,z:1.6,w:1.15,d:.72,tag:'central-coffee-cart'},
+    {x:-10.15,z:1.6,w:2.30,d:1.44,tag:'central-coffee-cart'},
     {x:-.3,z:7.4,w:2.3,d:1.05,tag:'central-sofa'},
     {x:-10.6,z:7.7,w:.86,d:.86,tag:'central-plant-west'},
     {x:9.75,z:7.45,w:.86,d:.86,tag:'central-plant-east'}
