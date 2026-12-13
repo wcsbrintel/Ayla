@@ -47,7 +47,7 @@
     }
     function booksPreview(){
       const root=new B.TransformNode('ph-preview-encyclopedias',scene);
-      root.position.set(10.43,1.095,-2.72);
+      root.position.set(10.72,1.095,-2.75);
       root.rotation.y=Math.PI/2;
       let x=-.265;
       for(let i=0;i<8;i++){
@@ -92,7 +92,8 @@
         }else{
           const originalWidth=Math.max(initial.dx,initial.dz);
           root.scaling.setAll(.57/originalWidth);
-          root.rotation.y=initial.dx>=initial.dz?Math.PI/2:0;
+          // Turn the book spines toward the room, not their page edges.
+          root.rotation.y=(initial.dx>=initial.dz?Math.PI/2:0)+Math.PI;
         }
         const adjusted=bounds(meshes);
         const x=options.x-(adjusted.min.x+adjusted.max.x)/2;
@@ -116,7 +117,7 @@
       load('steel_frame_shelves_03',{kind:'shelf',height:2.12,x:10.65,z:-6.60,bottomY:0},preview03,'shelf03'),
       load('steel_frame_shelves_01',{kind:'shelf',height:2.10,x:10.65,z:-2.75,bottomY:0},preview01,'shelf01')
     ]).then(()=>load('book_encyclopedia_set_01',{
-      kind:'books',x:10.43,z:-2.72,bottomY:1.095
+      kind:'books',x:10.72,z:-2.75,bottomY:1.095
     },previewBooks,'encyclopedias'));
     return {obstacles,loading,state};
   }
