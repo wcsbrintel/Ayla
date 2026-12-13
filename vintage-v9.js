@@ -44,21 +44,8 @@ function install(B,scene){
  const floor=scene.getMeshByName('floor');if(floor){floor.material=wood;floor.position.y=-.24;}
  for(let z=-8.9;z<=8.9;z+=.83){const a=box('floor-board',23.48,.048,.80,0,-.079,z,Math.floor(z*2)%2?wood:wood2);a.material=mat('grain'+z,Math.floor(z*3)%3===0?'#514035':'#59483b',0,.93);}
  for(let x=-10.8;x<=10.8;x+=4.1)box('board-seam',.013,.009,17.9,x,-.054,0,walnut);
- // Deep bookshelves as fitted furniture, pushed against the walls.
- function bookshelf(x,z,alongZ,seed){const root=new B.TransformNode('v9-bookshelf-'+seed,scene);root.position.set(x,0,z);root.rotation.y=alongZ?Math.PI/2:0;
-  box('shelf-base',2.65,.14,.56,0,.13,0,walnut,root);box('shelf-back',2.65,4.10,.12,0,2.13,.29,walnut,root);
-  for(const sx of [-1.29,1.29])box('shelf-pillar',.13,4.1,.57,sx,2.14,0,wood,root);
-  let c=seed*91+4;const rand=()=>{c=(c*16807)%2147483647;return c/2147483647};
-  for(let layer=0;layer<5;layer++){let y=.41+layer*.77;box('shelf-layer',2.65,.12,.6,0,y,0,wood2,root);
-   let px=-1.17;while(px<1.07){let w=.10+rand()*.06,h=.38+rand()*.18;let tint=bookPalette[Math.floor(rand()*bookPalette.length)];box('book',w,h,.35,px+w*.5,y+.07+h*.5,-.025,tint,root);if(rand()>.5)box('book-spine',.008,h-.10,.27,px+w*.5,y+.09+h*.5,-.21,brass,root);px+=w+.015;}
-  }
-  box('top-cornice',2.85,.19,.71,0,4.33,0,wood2,root);return root;
- }
- const bookcases=[[-9.95,6.9,1],[9.95,6.9,3],[9.95,3.85,4]];
- for(const [x,z,index] of bookcases){
-  bookshelf(x,z,false,index);
-  obstacles.push({x,z,w:2.8,d:.75,tag:'v9-library-'+index});
- }
+ // All bookshelves removed from the Central; leave their floor area walkable.
+ const bookcases=[];
  // Classical desk finish and period objects on existing working desks.
  for(const [x,z,w,d] of [[4.7,-3.3,3.5,1.7],[-8.0,-8.05,3.8,1.9],[5.4,4,3.4,1.8],[-6,5.6,3.5,1.7]]){
   box('desk-leather',w-.23,.012,d-.19,x,1.115,z,mat('leather-'+x,'#39463a',0,.83));
@@ -79,7 +66,7 @@ function install(B,scene){
  const field=new B.TransformNode('v9-field-optics',scene);field.position.set(5.3,1.19,4.3);
  for(const x of [-.12,.12])cylinder('binocular-tube',.16,.36,x,.10,0,dark,field).rotation.x=Math.PI/2;
  box('binocular-bridge',.30,.11,.16,0,.10,-.02,brass,field);
- // A brass analog clock sits above one bookcase.
+ // A brass analog clock remains on the wall, independent of removed shelves.
  const face=new B.DynamicTexture('v9-clockface',{width:512,height:512},scene,true);const c=face.getContext();c.fillStyle='#d5c4a2';c.beginPath();c.arc(256,256,240,0,Math.PI*2);c.fill();c.strokeStyle='#4f4234';c.lineWidth=12;c.stroke();for(let i=0;i<12;i++){let a=i*Math.PI/6;c.beginPath();c.moveTo(256+Math.sin(a)*198,256-Math.cos(a)*198);c.lineTo(256+Math.sin(a)*217,256-Math.cos(a)*217);c.lineWidth=6;c.stroke();}c.lineWidth=9;c.beginPath();c.moveTo(256,256);c.lineTo(256,125);c.moveTo(256,256);c.lineTo(360,272);c.stroke();face.update();
  const clock=B.MeshBuilder.CreatePlane('v9-antique-clock',{width:.9,height:.9},scene);clock.position.set(6.1,4.15,9.37);clock.material=new B.StandardMaterial('v9-clockmaterial',scene);clock.material.diffuseTexture=face;clock.material.backFaceCulling=false;
  // Warm wall-mounted lights (non-neon, not over-exposed).
