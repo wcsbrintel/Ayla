@@ -89,7 +89,7 @@
       headYaw+=(desiredYaw-headYaw)*smoothing;
       headPitch+=(desiredPitch-headPitch)*smoothing;
     }
-    scene.onAfterAnimationsObservable.add(()=>{
+    const applyHeadGaze=()=>{
       if(!headNode||!loaded)return;
       const animated=headNode.rotationQuaternion;
       if(!animated)return;
@@ -113,7 +113,11 @@
       const pitch=B.Quaternion.RotationAxis(right,headPitch);
       headNode.rotationQuaternion=yaw.multiply(pitch).multiply(base).normalize();
       lastAppliedHeadRotation=headNode.rotationQuaternion.clone();
-    });
+    };
+    // Apply after animation sampling, but before rendering. Some Babylon
+    // versions do not expose onAfterAnimationsObservable reliably.
+    if(scene.onAfterAnimationsObservable)scene.onAfterAnimationsObservable.add(applyHeadGaze);
+    else scene.onBeforeRenderObservable.add(applyHeadGaze);
     // Read-only diagnostics for in-browser checking of the neck motion.
     window.AYLASurubimHeadStatus=()=>({loaded,hasHead:!!headNode,
       yawRadians:headYaw,pitchRadians:headPitch,lookTargetRadians:desiredYaw,
@@ -122,8 +126,10 @@
       .then(result=>{
         const container=result.meshes[0];
         container.parent=visual;
-        const head=result.transformNodes.find(node=>node.name==='Head');
-        const tail=result.transformNodes.find(node=>node.name==='TailBase');
+        const head=result.transformNodes.find(node=>/(?:^|[|:_])head(?:\\.\\d+)?$/i.test(node.name)) ||
+          result.transformNodes.find(node=>/head/i.test(node.name) && !/headend|headtip/i.test(node.name));
+        const tail=result.transformNodes.find(node=>/tailbase/i.test(node.name));
+        if(!head)console.warn('[AYLA] Surubim head rig not found:',result.transformNodes.map(n=>n.name));
         if(head&&tail&&head.getAbsolutePosition().z>tail.getAbsolutePosition().z)visual.rotation.y=Math.PI;
         headNode=head||null;
         visual.parent=root;
