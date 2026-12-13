@@ -1,0 +1,48 @@
+/* AY-007 — jaguar wildlife crime investigation / separate case UI */
+.mission-choice-art-seven{
+ background:linear-gradient(0deg,rgba(5,19,15,.95),rgba(5,19,15,.05) 65%),url('assets/posters/onca-pintada.webp'),linear-gradient(145deg,#3f4831,#17291e 55%,#081613);
+ background-size:cover;background-position:center;
+}
+.m7-evidence{margin:16px 0 22px;border:1px solid #8fbd784f;border-radius:13px;padding:18px;background:linear-gradient(140deg,#102922,#071612);color:#dfefdb;max-width:100%;overflow:hidden}
+.m7-evidence-heading{font:700 12px 'Space Grotesk',sans-serif;color:#b9e991;letter-spacing:.1em;margin-bottom:15px}
+.m7-evidence-tiles,.m7-people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.m7-evidence-tiles span,.m7-people span{display:flex;flex-direction:column;gap:8px;min-height:92px;padding:15px 11px;background:#1c352d;border:1px solid #8aa37b30;border-radius:8px;color:#c3d3c6}
+.m7-evidence-tiles strong{font:700 34px 'Space Grotesk',sans-serif;color:#d2f3ad}
+.m7-lab .m7-dna{font:700 clamp(19px,2.4vw,29px) 'Space Grotesk',sans-serif;color:#d3f2b2}
+.m7-separator{height:1px;background:#9cc38a50;margin:18px 0}
+.m7-lab p{color:#bfd0c4}
+.m7-warehouse h4{margin:0 0 14px;font-size:13px;letter-spacing:.06em;color:#c4eaac}
+.m7-people span{font-weight:700}
+.m7-people small{font-weight:400;font-size:11px;color:#c4c8bb}
+.m7-hanzi{padding:15px 12px;background:#06130f;border:1px solid #9abb8a55;border-radius:6px;font-family:'Noto Sans SC','Microsoft YaHei',sans-serif;color:#eff8da;font-size:clamp(18px,2.1vw,27px);letter-spacing:.04em;line-height:1.6}
+.m7-hanzi p{margin:4px 0}
+.m7-caution{display:block;margin:12px 0;color:#afc9a8;font-size:10px;letter-spacing:.1em}
+.m7-linguistic fieldset{border:0;padding:0;margin:20px 0}
+.m7-linguistic legend{font-weight:700;margin-bottom:12px;color:#e6f4d9}
+.m7-answer{display:flex;align-items:flex-start;gap:10px;margin:8px 0;padding:10px;background:#10271d;border:1px solid #8bac8150;border-radius:6px;line-height:1.5}
+.m7-answer input{margin-top:4px;accent-color:#a9e179}
+#m7-translation-result{margin-top:12px;font-size:12px;color:#c4e7a5}
+.m7-map-workspace{padding:22px;margin-top:18px;border-radius:12px;border:1px solid #72a58567;background:#081b18;color:#e3efdd}
+.m7-map-workspace header>span{font-size:10px;letter-spacing:.17em;color:#a9d28c}
+.m7-map-workspace h3{margin:9px 0;font-size:23px}
+.m7-map-workspace header p{font-size:13px;color:#bed0c0;line-height:1.6}
+.m7-route-display{display:flex;justify-content:center;align-items:center;gap:8px;margin:22px 0;padding:16px 8px;background:#102c25;border-radius:8px}
+.m7-node{display:flex;flex-direction:column;gap:8px;min-height:100px;justify-content:center;flex:1;padding:11px;border:1px dashed #d0a77388;border-radius:8px;min-width:0}
+.m7-node-real{border-style:solid;border-color:#9fe078a6}
+.m7-node small{color:#d4ba83;font-size:10px;letter-spacing:.09em}
+.m7-node-real small{color:#b6e796}
+.m7-node strong{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.m7-route-line{flex:0 0 36px;color:#dfbd81;font-weight:700;text-align:center}
+.m7-map-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.m7-map-questions label{display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:700;color:#c4d9c3}
+.m7-map-questions select{width:100%;min-height:44px;padding:8px;background:#17362b;color:#f1f5e6;border:1px solid #84b47f;border-radius:6px;font-size:12px}
+.m7-map-result{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:16px}
+#m7-map-feedback{color:#c9e3b0;font-size:12px}
+.mission-seven-map{display:none!important}
+.m7-network{padding:16px;margin-top:18px;border:1px solid #93bc7b5b;border-radius:10px;background:#0c231d}
+.m7-network h3{font-size:13px;color:#c5eaab;letter-spacing:.12em}
+.m7-network-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.m7-network-grid>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:#1b352d;border-radius:6px}
+.m7-network-grid small{color:#e3c68b;font-size:10px}
+.m7-network>p{color:#c0d2c5;font-size:12px;line-height:1.6}
+@media(max-width:650px){.m7-route-display{flex-wrap:wrap}.m7-node{flex:1 1 100%}.m7-route-line{flex-basis:100%}.m7-map-questions,.m7-network-grid{grid-template-columns:1fr}.m7-evidence-tiles,.m7-people{grid-template-columns:1fr}.m7-evidence-tiles span,.m7-people span{min-height:55px}.m7-map-workspace{padding:13px}}
