@@ -912,6 +912,81 @@
     arcadeBox('coin-slot',.009,.086,.019,-.433,.50,.10,pecBlack);
     arcadeBox('coin-return',.011,.037,.09,-.433,.43,.10,pecBlack);
     for(let k=0;k<5;k++)arcadeBox('speaker-vent',.018,.018,.39,-.426,.87+k*.023,0,pecBlack);
+    // Preserve the existing PEC MAN game, collision/proximity ring and the two
+    // dynamically drawn display planes. Swap only the physical arcade cabinet.
+    // On failed GLB load, all of the original furniture stays visible.
+    const pecLegacyMeshes=pecRoot.getChildMeshes(false).slice();
+    const pecLegacyScreen=scene.getMeshByName('pec-man-arcade-display');
+    const pecLegacyMarquee=scene.getMeshByName('pec-man-marquee-display');
+    (async function installOriginalArcadeCabinet(){
+      let loaded=null, importedRoot=null;
+      try{
+        loaded=await B.SceneLoader.ImportMeshAsync('','assets/props/','arcade-machine.glb',scene);
+        if(scene.isDisposed?.())return;
+        if(!loaded.meshes.some(m=>/arcade-machine_body/i.test(m.name)))throw new Error('Arcade GLB body mesh missing');
+        importedRoot=new B.TransformNode('pec-man-original-glb-root',scene);
+        importedRoot.parent=pecRoot;
+        // The supplied cabinet faces +Z; turn it toward the west-facing
+        // player interaction point (x=8.6) without mirroring UVs.
+        importedRoot.rotation.y=-Math.PI/2;
+        importedRoot.position.x=-.09;
+        importedRoot.scaling.setAll(1.03);
+        const nodes=[...loaded.meshes,...(loaded.transformNodes||[])];
+        nodes.filter(m=>!m.parent).forEach(n=>{if(n!==importedRoot)n.parent=importedRoot;});
+        // The original GLB has a 3D screen surface and marquee glow.
+        // Put the existing PEC MAN attract display directly in front of those
+        // planes, with the text rendered in its original orientation.
+        for(const mesh of loaded.meshes){
+          mesh.isPickable=false;
+          if(/arcade-machine_screen_glow|arcade-machine_marquee_glow/i.test(mesh.name))mesh.setEnabled(false);
+        }
+        const body=loaded.meshes.find(m=>/arcade-machine_body/i.test(m.name));
+        if(!body||body.getTotalVertices?.()===0)throw new Error('Arcade cabinet has no drawable geometry');
+        const relocate=(mesh,y,z)=>{
+          if(!mesh)return;
+          mesh.parent=importedRoot;
+          mesh.position.set(0,y,z);
+          mesh.rotation.set(0,0,0);
+          mesh.scaling.setAll(1);
+          mesh.isPickable=true;
+          mesh.metadata={interaction:'pecman'};
+          mesh.setEnabled(true);
+          if(mesh.material?.diffuseTexture){
+            mesh.material.diffuseTexture.uScale=1;
+            mesh.material.diffuseTexture.uOffset=0;
+          }
+        };
+        relocate(pecLegacyScreen,1.305,.261);
+        relocate(pecLegacyMarquee,1.68,.252);
+        // Hide only the old cabinet. Reuse its live screen and marquee.
+        for(const mesh of pecLegacyMeshes){
+          if(mesh!==pecLegacyScreen&&mesh!==pecLegacyMarquee)mesh.setEnabled(false);
+        }
+        pecRoot.metadata={arcadeModel:'assets/props/arcade-machine.glb',interactive:true};
+        console.info('[AYLA] Original arcade-machine.glb installed; PEC MAN preserved.');
+      }catch(error){
+        console.warn('[AYLA] Original arcade model unavailable, keeping previous PEC MAN cabinet:',error);
+        if(pecLegacyScreen?.parent!==pecRoot){
+          pecLegacyScreen.parent=pecRoot;pecLegacyScreen.position.set(-.447,1.43,0);
+          pecLegacyScreen.rotation.set(0,-Math.PI/2,0);pecLegacyScreen.scaling.setAll(1);
+          if(pecLegacyScreen.material?.diffuseTexture){
+            pecLegacyScreen.material.diffuseTexture.uScale=-1;
+            pecLegacyScreen.material.diffuseTexture.uOffset=1;
+          }
+        }
+        if(pecLegacyMarquee?.parent!==pecRoot){
+          pecLegacyMarquee.parent=pecRoot;pecLegacyMarquee.position.set(-.457,1.755,0);
+          pecLegacyMarquee.rotation.set(0,-Math.PI/2,0);pecLegacyMarquee.scaling.setAll(1);
+          if(pecLegacyMarquee.material?.diffuseTexture){
+            pecLegacyMarquee.material.diffuseTexture.uScale=-1;
+            pecLegacyMarquee.material.diffuseTexture.uOffset=1;
+          }
+        }
+        for(const mesh of pecLegacyMeshes)mesh.setEnabled(true);
+        if(loaded){for(const m of loaded.meshes)try{m.dispose()}catch(e){}}
+        if(importedRoot)importedRoot.dispose();
+      }
+    })();
     // Christmas tree: original CC0 Grab3D model, with a local low-cost evergreen
     // stand-in until the selected GLB loads. Position in the south-wall bay
     // between the -7.2 and -3.6 piers, beside the dossier desk.
