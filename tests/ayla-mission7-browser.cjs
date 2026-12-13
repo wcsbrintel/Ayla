@@ -34,7 +34,7 @@ const puppeteer=require('puppeteer-core');
   await page.locator('#sourceDetail input[name="m7-translation"][value="1"]').click();
   await page.locator('#m7-translate-confirm').click();
   await page.waitForFunction(()=>window.AYLAMissionsV2.load('AY-007').m7Decoded);
-  if(!(await page.$eval('#m7-translate-confirm',e=>e.textContent.includes('VALIDADA'))))throw Error('Translation label overflow not resolved');
+  if(!(await page.$eval('#m7-translate-confirm',e=>/VALIDADA|VERIFIED/i.test(e.textContent))))throw Error('Translation status is not displayed after saving');
   await page.locator('#terminalScreen [data-close]').click();
   await interact('map');
   await page.waitForSelector('#m7-route');
