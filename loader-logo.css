@@ -1,0 +1,27 @@
+/* AYLA loading emblem: original vector paths taken from the existing rug.
+   Preserve the physical rug's mirrored orientation and the SVG aspect ratio. */
+.loading-screen .loader-orbit{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+}
+.loading-screen .loader-original-emblem{
+  display:block;
+  width:min(108px,76%);
+  height:auto;
+  max-height:113px;
+  object-fit:contain;
+  object-position:center;
+  flex:none;
+  transform:none;
+  filter:none;
+}
+.loading-screen .loader-orbit>span{
+  position:absolute;
+  bottom:2px;
+  left:50%;
+  transform:translateX(-50%);
+  font:700 24px/1 'Space Grotesk',sans-serif;
+}
