@@ -705,13 +705,7 @@
     }
     terminalSlab(2.4,3.12,9.13,4.45,2.45,'GEOINT / ROUTES');
     terminalSlab(-5.9,3.12,9.06,4.1,2.45,'OSINT / NETWORK');
-    for(let i=0;i<3;i++){
-      bx('serverColumn',1.0,2.95,.85,10.7,1.59,-6.7+i*1.4,deep);
-      for(let j=0;j<9;j++){
-        bx('serverBay',.79,.115,.08,10.7,.45+j*.27,-7.15+i*1.4,trim);
-        ball('serverLED',.028,10.38,.45+j*.27,-7.20+i*1.4,j%3?greenStrip:amber);
-      }
-    }
+    // Decorative server rack columns removed; this wall section stays open.
     function fieldKit(x,z){
       bx('fieldcase',.86,.24,.55,x,1.27,z,deep);
       bx('fieldcaseLid',.9,.07,.58,x,1.43,z,trim);
