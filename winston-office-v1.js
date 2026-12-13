@@ -62,6 +62,34 @@
     signMat.diffuseTexture=tex;signMat.emissiveColor=new B.Color3(.17,.17,.13);
     signMat.backFaceCulling=false;plaque.material=signMat;
     for(const item of [leaf,plaque,knob,lock])item.metadata={interaction:'winstonOffice'};
+    // Import the exact Poly Haven castle door while preserving the gameplay
+    // pick target and doorway proportions. Keep the local door as a fallback.
+    const doorAssets=B.SceneLoader.LoadAssetContainerAsync(
+      'assets/props/polyhaven/','large_castle_door.glb',scene,undefined,'.glb'
+    ).then(container=>{
+      const meshes=container.meshes.filter(m=>m.getTotalVertices?.()>0);
+      if(!meshes.length)throw new Error('Empty castle door model');
+      const original=new B.TransformNode('winston-office-polyhaven-castle-door',scene);
+      original.parent=root;
+      const nodes=[...container.meshes,...container.transformNodes];
+      const set=new Set(nodes);
+      nodes.forEach(n=>{if(!n.parent||!set.has(n.parent))n.parent=original;});
+      let min=new B.Vector3(Infinity,Infinity,Infinity),max=new B.Vector3(-Infinity,-Infinity,-Infinity);
+      for(const mesh of meshes){mesh.computeWorldMatrix(true);const bb=mesh.getBoundingInfo().boundingBox;min=B.Vector3.Minimize(min,bb.minimumWorld);max=B.Vector3.Maximize(max,bb.maximumWorld);}
+      const dims=max.subtract(min);
+      if(!Number.isFinite(dims.y)||dims.y<.001)throw new Error('Invalid castle door dimensions');
+      const fit=Math.min(1.89/Math.max(dims.x,.001),3.22/dims.y, .30/Math.max(dims.z,.001));
+      original.scaling.setAll(fit);
+      let lo=new B.Vector3(Infinity,Infinity,Infinity),hi=new B.Vector3(-Infinity,-Infinity,-Infinity);
+      for(const mesh of meshes){mesh.computeWorldMatrix(true);const bb=mesh.getBoundingInfo().boundingBox;lo=B.Vector3.Minimize(lo,bb.minimumWorld);hi=B.Vector3.Maximize(hi,bb.maximumWorld);}
+      original.position.set(cx-(lo.x+hi.x)/2,-lo.y,wallZ+.10-(lo.z+hi.z)/2);
+      container.addAllToScene();
+      meshes.forEach(m=>{m.isPickable=true;m.metadata={...(m.metadata||{}),interaction:'winstonOffice'};m.checkCollisions=false;});
+      // The old leaf and fittings are superseded; retain the exterior plaque.
+      hinge.setEnabled(false);
+      console.info('[AYLA] C. Winston castle door loaded');
+    }).catch(error=>console.warn('[AYLA] Castle door unavailable; original remains:',error));
+    window.AYLAWinstonDoorAsset=doorAssets;
     entrance={hinge,root};
     return {root,door:leaf,position:{x:cx,z:wallZ},obstacles:[]};
   }
