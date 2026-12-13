@@ -93,7 +93,8 @@ jobs:
           textures.mkdir(parents=True,exist_ok=True)
           selectors={'diffuse':('diff','color','albedo','col'),'normal':('nor_gl','normal','nor'),'roughness':('rough',)}
           for slot,aliases in selectors.items():
-              key=next((k for k in tex if any(k.lower()==a or k.lower().startswith(a+'_') for a in aliases)),None)
+              key=next((k for k in tex if any(a in k.lower() for a in aliases)),None)
+              print('TEXTURE API KEYS',list(tex.keys()),'selected',slot,key,flush=True)
               if not key:raise ValueError('Texture channel missing: '+slot)
               options=tex[key]
               res=next((r for r in ('2k','1k','4k') if r in options),next(iter(options)))
