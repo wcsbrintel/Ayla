@@ -353,6 +353,23 @@
             // Preserve glTF alpha-tested eyelashes/hair materials.
             // Body and clothes retain their original photographic albedo.
             const kind=(m.name+' '+(m.parent?.name||'')).toLowerCase();
+            // Match the imported avatar's hair by mesh OR material name. A
+            // clone prevents a shared material from recoloring eyebrows, skin
+            // or the clothing. Keep alpha cutouts and original normal maps.
+            const materialLabel=String(m.material.name||'').toLowerCase();
+            const hairLabel=kind+' '+materialLabel;
+            if(name==='Ayla' && /(^|[^a-z])(hair|haircap|hairstrands|hairfront|ponytail|bangs|fringe|scalp)([^a-z]|$)/i.test(hairLabel)
+                && !/brow|lash|beard|mustache|skin|face|eye/.test(hairLabel)){
+              const blond=m.material.clone('Ayla-blond-'+m.uniqueId);
+              if(blond){
+                if(blond.albedoColor)blond.albedoColor=B.Color3.FromHexString('#e6c17a');
+                if(blond.baseColor)blond.baseColor=B.Color3.FromHexString('#e6c17a');
+                if(blond.diffuseColor)blond.diffuseColor=B.Color3.FromHexString('#e6c17a');
+                // Multiply the source texture toward a warm golden blond,
+                // retaining its authored strands and alpha transparency.
+                m.material=blond;
+              }
+            }
             if(name==='Winston' && /hair|brow/.test(kind) && m.material.albedoColor){
               m.material.albedoColor=B.Color3.FromHexString('#a1a3a0');
             }
