@@ -110,8 +110,8 @@ function install(B,scene){
  }
  gallery.forEach((info,i)=>{
    const z=info.z;
-   box('frame-'+i,.15,2.92,2.27,-11.53,2.72,z,wood);
-   box('frame-gold-'+i,.024,2.75,2.13,-11.42,2.72,z,brass);
+   const backing=box('frame-'+i,.15,2.92,2.27,-11.53,2.72,z,wood);
+   const trim=box('frame-gold-'+i,.024,2.75,2.13,-11.42,2.72,z,brass);
    const plane=B.MeshBuilder.CreatePlane('v9-archive-poster-'+i,{
      width:2.05,height:2.67,sideOrientation:B.Mesh.DOUBLESIDE
    },scene);
@@ -121,6 +121,20 @@ function install(B,scene){
    plane.isPickable=false;
    plane.alwaysSelectAsActiveMesh=true;
    plane.renderingGroupId=2;
+   // Wall gallery takes up less of the environment on narrow/mobile screens.
+   // Resize the entire three-layer frame together, without changing its position,
+   // image aspect ratio or orientation.
+   const mobileGallery=window.matchMedia('(max-width:800px)');
+   const applyGalleryScale=()=>{
+     const factor=mobileGallery.matches?.78:1;
+     for(const mesh of [backing,trim]){
+       if(!mesh.isDisposed())mesh.scaling.set(1,factor,factor);
+     }
+     if(!plane.isDisposed())plane.scaling.set(factor,factor,1);
+   };
+   applyGalleryScale();
+   if(mobileGallery.addEventListener)mobileGallery.addEventListener('change',applyGalleryScale);
+   else mobileGallery.addListener?.(applyGalleryScale);
    const m=new B.StandardMaterial('ayla-gallery-image-'+i,scene);
    m.backFaceCulling=false;
    m.twoSidedLighting=true;
