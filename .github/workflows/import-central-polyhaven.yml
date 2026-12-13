@@ -88,22 +88,23 @@ jobs:
               except Exception as exc:
                   failures[name]=str(exc)
                   print('FAILED',name,str(exc),flush=True)
-          tex=json.loads(fetch('https://api.polyhaven.com/files/worn_tile_floor'))
-          textures=pathlib.Path('assets/textures/polyhaven')
-          textures.mkdir(parents=True,exist_ok=True)
-          selectors={'diffuse':('diff','color','albedo','col'),'normal':('nor_gl','normal','nor'),'roughness':('rough',)}
-          for slot,aliases in selectors.items():
-              key=next((k for k in tex if any(a in k.lower() for a in aliases)),None)
-              print('TEXTURE API KEYS',list(tex.keys()),'selected',slot,key,flush=True)
-              if not key:raise ValueError('Texture channel missing: '+slot)
-              options=tex[key]
-              res=next((r for r in ('2k','1k','4k') if r in options),next(iter(options)))
-              formats=options[res]
-              fmt=next((f for f in ('jpg','png','webp') if f in formats),next(iter(formats)))
-              raw=fetch(formats[fmt]['url'])
-              img=Image.open(io.BytesIO(raw)).convert('RGB')
-              img.save(textures/('worn_tile_floor_'+slot+'.jpg'),format='JPEG',quality=90)
-              print('TEXTURE',slot,key,res,flush=True)
+          for texture_name in ('interior_tiles','red_brick_floor','japanese_cedar_planks','coated_pine'):
+              tex=json.loads(fetch('https://api.polyhaven.com/files/'+texture_name))
+              textures=pathlib.Path('assets/textures/polyhaven')
+              textures.mkdir(parents=True,exist_ok=True)
+              selectors={'diffuse':('diff','color','albedo','col'),'normal':('nor_gl','normal','nor'),'roughness':('rough',)}
+              for slot,aliases in selectors.items():
+                  key=next((k for k in tex if any(a in k.lower() for a in aliases)),None)
+                  print('TEXTURE API',texture_name,'selected',slot,key,flush=True)
+                  if not key:raise ValueError('Texture channel missing: '+texture_name+' '+slot)
+                  options=tex[key]
+                  res=next((r for r in ('2k','1k','4k') if r in options),next(iter(options)))
+                  formats=options[res]
+                  fmt=next((f for f in ('jpg','png','webp') if f in formats),next(iter(formats)))
+                  raw=fetch(formats[fmt]['url'])
+                  img=Image.open(io.BytesIO(raw)).convert('RGB')
+                  img.save(textures/(texture_name+'_'+slot+'.jpg'),format='JPEG',quality=90)
+                  print('TEXTURE',texture_name,slot,key,res,flush=True)
           (root/'results.json').write_text(json.dumps({'success':successes,'failed':failures},indent=2))
           if len(successes)<20:raise RuntimeError('Fewer than 20 models downloaded: '+str(failures))
           PY
@@ -137,7 +138,12 @@ jobs:
               if total>=95_000_000:raise RuntimeError('Oversize GLB '+p.name)
               found+=1
           if found<20:raise RuntimeError('Too few converted models: '+str(found))
-          print('Verified',found,'new Central models, and 3 tile maps')
+          print('Verified',found,'new Central models')
+          for name in ('interior_tiles','red_brick_floor','japanese_cedar_planks','coated_pine'):
+              for slot in ('diffuse','normal','roughness'):
+                  p=pathlib.Path('assets/textures/polyhaven')/(name+'_'+slot+'.jpg')
+                  if not p.is_file() or p.stat().st_size<1024:raise RuntimeError('Missing texture '+str(p))
+          print('Verified 12 new material maps')
           PY
       - name: Publicar modelos e texturas no mesmo repositorio Ayla
         shell: bash
