@@ -126,7 +126,7 @@ function install(B,scene){
    // image aspect ratio or orientation.
    const mobileGallery=window.matchMedia('(max-width:800px)');
    const applyGalleryScale=()=>{
-     const factor=mobileGallery.matches?.78:1;
+     const factor=mobileGallery.matches ? 0.78 : 1;
      for(const mesh of [backing,trim]){
        if(!mesh.isDisposed())mesh.scaling.set(1,factor,factor);
      }
