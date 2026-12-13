@@ -43,6 +43,21 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   let firstTalk=false,workUntil=between(9,13),moveAttempts=0;
   let paused=false,topicSpeaker='';
 
+  // Ambient dialogue must never cover evidence review, Winston's briefing,
+  // or either Observatory terminal. The 3D game also exposes a cinematic
+  // transition before panels become visible; block captions during it.
+  function focusIsOccupied(){
+    if(!canAct())return true;
+    if(document.getElementById('renderCanvas')?.classList.contains('panel-active'))return true;
+    const cue=document.getElementById('cinematicCue');
+    if(cue&&!cue.classList.contains('hidden'))return true;
+    return ['dialogScreen','terminalScreen','restrictedScreen','boardScreen','mapScreen','reportScreen']
+      .some(id=>{
+        const screen=document.getElementById(id);
+        return !!screen&&!screen.classList.contains('hidden');
+      });
+  }
+
   function others(actor){
     const occupants=[ayla,winston,...actors.map(c=>c.actor)]
       .filter(a=>a&&a!==actor)
@@ -179,7 +194,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
     label.textContent=topicSpeaker;
     message.textContent=entry[1];
     lastLanguage=language();
-    bubble.classList.remove('hidden');
+    if(!focusIsOccupied())bubble.classList.remove('hidden');
   }
   function lineDuration(i){
     const line=lines()[i]?.[1]||'';
@@ -243,7 +258,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   function update(dt,now){
     if(!started){if(!canAct())return;createActors();}
     dt=Math.max(0,Math.min(dt,.05));
-    if(!canAct()){
+    if(focusIsOccupied()){
       bubble.classList.add('hidden');
       paused=true;
       for(const c of actors){c.actor.setTalking?.(false);c.actor.setDialogue?.(false);c.actor.animate(dt,false,false,now);}
