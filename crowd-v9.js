@@ -16,7 +16,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   const defs=[
     {
       id:'Theo',male:true,home:{x:-6.9,z:-1.1},
-      asset:'ryan_smart.glb',role:'male',scale:1.02,
+      asset:'man-rigged.glb',role:'male',scale:1.02,
       roam:[
         {x:-3.8,z:-.75},{x:-3.7,z:2.45},
         {x:-2.65,z:-2.2},{x:-6.1,z:1.7}
@@ -24,7 +24,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
     },
     {
       id:'Clara',male:false,home:{x:6.25,z:-1.1},
-      asset:'emma_casual.glb',role:'female',scale:1.02,
+      asset:'woman-rigged.glb',role:'female',scale:1.02,
       roam:[
         {x:2.8,z:2.25},{x:6.35,z:1.2},
         {x:2.45,z:-1.0},{x:7.4,z:2.4},
