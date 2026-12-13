@@ -1,0 +1,15 @@
+/* Winston's office: a distinct in-game 3D room, with the original Sketchfab viewer. */
+.winston-office-screen{position:absolute;inset:0;z-index:27;display:flex;flex-direction:column;background:#0a1311;color:#ecf3e8;font-family:inherit}
+.winston-office-screen.hidden{display:none!important}
+.winston-office-bar{min-height:92px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px clamp(18px,3.2vw,54px);border-bottom:1px solid #7ca66b64;background:linear-gradient(90deg,#0b1916,#14231d)}
+.winston-office-kicker{font-size:11px;font-weight:700;letter-spacing:.22em;color:#b3e18c}
+.winston-office-bar h2{font-size:clamp(21px,2.1vw,32px);line-height:1.15;margin:6px 0 3px;color:#f0f6ec}
+.winston-office-bar p{font-size:12px;color:#9cb7a9;margin:0}
+.winston-office-back{border:1px solid #9cd47d;background:#243d2d;color:#e5ffce;min-height:46px;padding:11px 18px;font-weight:700;cursor:pointer;white-space:nowrap}
+.winston-office-back:hover,.winston-office-back:focus-visible{background:#a2dc80;color:#101c12}
+.winston-office-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.winston-office-stage iframe{border:0;width:100%;height:100%;display:block;background:#141a19}
+.winston-office-loading{position:absolute;inset:auto 0 50%;z-index:1;text-align:center;pointer-events:none;font-size:14px;letter-spacing:.05em;color:#d2e4ca}
+.winston-office-footer{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:10px clamp(18px,3.2vw,54px);background:#0c1814;border-top:1px solid #7ca66b53;color:#a8bcb0;font-size:12px}
+.winston-office-footer a{color:#b2e892;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.winston-office-bar{min-height:78px;gap:8px;padding:10px 14px}.winston-office-bar h2{font-size:17px}.winston-office-bar p{font-size:10px}.winston-office-back{white-space:normal;min-height:40px;font-size:11px;padding:9px}.winston-office-footer{padding:8px 14px;gap:8px;font-size:10px}}
