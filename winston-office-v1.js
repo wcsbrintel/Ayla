@@ -85,7 +85,9 @@
       original.position.set(cx-(lo.x+hi.x)/2,-lo.y,wallZ+.10-(lo.z+hi.z)/2);
       container.addAllToScene();
       meshes.forEach(m=>{m.isPickable=true;m.metadata={...(m.metadata||{}),interaction:'winstonOffice'};m.checkCollisions=false;});
-      // The old leaf and fittings are superseded; retain the exterior plaque.
+      // The original plaque stays visible above the imported door.
+      plaque.parent=root;
+      plaque.position.set(cx,2.85,wallZ+.34);
       hinge.setEnabled(false);
       console.info('[AYLA] C. Winston castle door loaded');
     }).catch(error=>console.warn('[AYLA] Castle door unavailable; original remains:',error));
