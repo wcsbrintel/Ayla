@@ -738,7 +738,7 @@
     ayla=window.AYLACharacterFactory.create(B,scene,{name:'Ayla',x:0,z:1.2,isWinston:false,asset:'jungle-explorer-rigged.glb'});
     winston=window.AYLACharacterFactory.create(B,scene,{name:'Winston',x:-5.7,z:-2.3,isWinston:true,asset:'businessman-rigged.glb'});
     winston.root.rotation.y=1.3;
-    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.65,z:-3.18},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-8.0,z:-8.05},{id:'pecman',x:8.6,z:.6},{id:'winstonOffice',x:4.95,z:-8.52}];
+    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.65,z:-3.18},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-8.0,z:-8.05},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52}];
     // Patrol stays within the open west corridor, away from desks and workstations.
     const patrol=[[-5.7,-2.3],[-7.6,-2.3],[-8.6,-.6],[-7.4,1.0],[-5.8,.7]];
     let patrolIndex=1,patrolRest=0;
@@ -807,7 +807,7 @@
 
     // PEC MAN: a period-inspired upright arcade cabinet, in the existing east bay.
     const pecRoot=new B.TransformNode('pec-man-arcade-cabinet',scene);
-    pecRoot.position.set(9.45,0,.6);
+    pecRoot.position.set(10.10,0,.6); // Shift cabinet 0.65m toward the east wall to align with shelving.
     function arcadeMat(name,hex,roughness,metallic=0){
       const m=new B.PBRMaterial('pec-man-'+name,scene);
       m.albedoColor=B.Color3.FromHexString(hex);m.roughness=roughness;m.metallic=metallic;return m;
@@ -1050,7 +1050,7 @@
     const polyhavenFurniture=window.AYLAPolyhavenFurniture?.install(B,scene);
     navigation=window.AYLANavigationV8.create([...room.obstacles,...historic.obstacles,
       ...(polyhavenFurniture?.obstacles||[]),
-      {x:9.37,z:.6,w:1.30,d:1.13,tag:'pec-man-arcade'},
+      {x:10.02,z:.6,w:1.30,d:1.13,tag:'pec-man-arcade'},
       {x:treeX,z:treeZ,w:1.36,d:1.27,tag:'christmas-tree'}]);
     crowd=window.AYLACrowdV9.create(B,scene,navigation,ayla,winston,()=>playerActive&&!activePanel&&!cinematicPending,()=>lang,surubim.collider);
     function peopleExcept(actor){
