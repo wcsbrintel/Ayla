@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json,pathlib,urllib.request,urllib.parse,time
-          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','vintage_stapler','binder_notebook','clipboard')
+          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01')
           root=pathlib.Path('/tmp/ayla-office-ph')
           def fetch(url):
               for attempt in range(4):
@@ -81,7 +81,7 @@ jobs:
           done
           python3 - <<'PY'
           import json,pathlib,struct
-          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','vintage_stapler','binder_notebook','clipboard')
+          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01')
           for name in names:
               p=pathlib.Path('assets/props/polyhaven')/(name+'.glb')
               data=p.read_bytes()
@@ -99,7 +99,7 @@ jobs:
           git config user.email 'actions@users.noreply.github.com'
           git add assets/props/polyhaven/*.glb
           if ! git diff --cached --quiet; then
-            git commit -m 'Bundle eight CC0 Poly Haven office and stationery models'
+            git commit -m 'Bundle three CC0 Poly Haven office models'
             for attempt in 1 2 3 4; do
               git pull --rebase origin main
               if git push origin HEAD:main; then exit 0; fi
