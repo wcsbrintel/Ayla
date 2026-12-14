@@ -14,14 +14,13 @@
   let boomboxEnabled=false;
 
   function syncPlayback(){
-    if(!inOffice||inArcade||document.hidden||boomboxEnabled){
-      ambience.pause();
-    }else if(ambience.paused){
-      // Browsers can require a trusted gesture. Retry on normal game input.
-      ambience.play().catch(()=>{});
-    }
-    if(!inOffice||inArcade||document.hidden){boomboxTrack.pause();}
-    else if(boomboxEnabled&&boomboxTrack.paused){boomboxTrack.play().catch(()=>{});}
+    const officeAudible=inOffice&&!inArcade&&!document.hidden;
+    // Office ambience and Chopin are independent. The radio switch MUST
+    // NEVER stop office ambience or turn Chopin on when switched off.
+    if(!officeAudible){ambience.pause();}
+    else if(ambience.paused){ambience.play().catch(()=>{});}
+    if(!officeAudible||!boomboxEnabled){boomboxTrack.pause();}
+    else if(boomboxTrack.paused){boomboxTrack.play().catch(()=>{});}
   }
 
   document.addEventListener('click',syncPlayback);
@@ -31,9 +30,14 @@
   window.addEventListener('pageshow',syncPlayback);
 
   window.AYLAAudioV9={
-    toggleBoombox(){boomboxEnabled=!boomboxEnabled;syncPlayback();return boomboxEnabled;},
+    toggleBoombox(){
+      boomboxEnabled=!boomboxEnabled;
+      if(!boomboxEnabled){boomboxTrack.pause();boomboxTrack.currentTime=0;}
+      syncPlayback();
+      return boomboxEnabled;
+    },
     boomboxIsOn(){return boomboxEnabled;},
-    stopBoombox(){boomboxEnabled=false;boomboxTrack.pause();syncPlayback();},
+    stopBoombox(){boomboxEnabled=false;boomboxTrack.pause();boomboxTrack.currentTime=0;syncPlayback();},
     setInOffice(active){
       inOffice=active;
       syncPlayback();
