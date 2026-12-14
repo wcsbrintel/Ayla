@@ -34,8 +34,10 @@
     // Independently pose the rig's actual Head node after the glTF Idle,
     // Walk and Meow animation groups have been evaluated by Babylon.
     let headNode=null;
-    let lastAppliedHeadRotation=null;
-    let originalAnimatedHeadRotation=null;
+    // Immutable neutral bind-pose. Walk/Idle clips animate this joint too, so
+    // adding the gaze to the animation's frame-by-frame quaternion previously
+    // retained its sideways bias or was overwritten during evaluation.
+    let neutralHeadRotation=null;
     let headYaw=0;
     let headPitch=0;
     let desiredYaw=0;
@@ -43,14 +45,14 @@
     let gazePhase=0;
     let gazePhaseElapsed=0;
     const gazeCycle=[
-      {yaw:0,seconds:1.8},
-      {yaw:-.46,seconds:1.65},
-      {yaw:0,seconds:1.15},
-      {yaw:.43,seconds:1.9},
-      {yaw:0,seconds:1.5},
-      {yaw:-.23,seconds:1.0},
-      {yaw:0,seconds:1.55},
-      {yaw:.26,seconds:1.1}
+      {yaw:0,seconds:1.45},
+      {yaw:-.55,seconds:1.85},
+      {yaw:0,seconds:1.25},
+      {yaw:.55,seconds:1.85},
+      {yaw:0,seconds:1.35},
+      {yaw:-.38,seconds:1.25},
+      {yaw:0,seconds:1.10},
+      {yaw:.40,seconds:1.25}
     ];
     const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
     const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -74,12 +76,10 @@
           desiredPitch=-.025;
         }
       }
-      // Look forward and stabilize the gaze while walking; listen/look toward
-      // the player during a meow without interrupting the jaw animation.
+      // Keep the full left/forward/right cycle during locomotion. The old
+      // 0.075-0.27 rad sine was almost imperceptible in the original model.
       if(walking){
-        // Alternate looking forward, left and right while walking.
-        // This overrides persistent turn poses from the glTF Walk animation.
-        desiredYaw=.27*Math.sin(time*.88);
+        desiredYaw=phase.yaw;
         desiredPitch=.012*Math.sin(time*.9);
       }
       if(calling&&active&&distance<3.6){
@@ -92,38 +92,31 @@
       headPitch+=(desiredPitch-headPitch)*smoothing;
     }
     const applyHeadGaze=()=>{
-      if(!headNode||!loaded)return;
-      const animated=headNode.rotationQuaternion;
-      if(!animated)return;
-      // A paused animation may leave our previous pose in the property.
-      // Use the last unmodified clip pose in that case to avoid cumulative turns.
-      let base=animated.clone();
-      if(lastAppliedHeadRotation&&originalAnimatedHeadRotation&&
-         Math.abs(B.Quaternion.Dot(animated,lastAppliedHeadRotation))>.9999999){
-        base=originalAnimatedHeadRotation.clone();
-      }else{
-        originalAnimatedHeadRotation=base.clone();
-      }
-      // A rigged glTF bone does not necessarily have its local Y axis pointing
-      // upward. Compute world-up in the parent coordinate system for real yaw.
+      if(!headNode||!loaded||!neutralHeadRotation||!headNode.parent)return;
+      // Babylon evaluates glTF animation groups BEFORE onBeforeRender. Set the
+      // absolute pose for this frame afterwards, rather than applying a tiny
+      // incremental delta to a rotating, already-animated Head quaternion.
       headNode.parent.computeWorldMatrix(true);
       const inverse=B.Matrix.Invert(headNode.parent.getWorldMatrix());
-      const up=B.Vector3.TransformNormal(B.Axis.Y,inverse).normalize();
+      const localUp=B.Vector3.TransformNormal(B.Axis.Y,inverse).normalize();
       const worldRight=new B.Vector3(Math.cos(root.rotation.y),0,-Math.sin(root.rotation.y));
-      const right=B.Vector3.TransformNormal(worldRight,inverse).normalize();
-      const yaw=B.Quaternion.RotationAxis(up,headYaw);
-      const pitch=B.Quaternion.RotationAxis(right,headPitch);
-      headNode.rotationQuaternion=yaw.multiply(pitch).multiply(base).normalize();
-      lastAppliedHeadRotation=headNode.rotationQuaternion.clone();
+      const localRight=B.Vector3.TransformNormal(worldRight,inverse).normalize();
+      const yaw=B.Quaternion.RotationAxis(localUp,headYaw);
+      const pitch=B.Quaternion.RotationAxis(localRight,headPitch);
+      // Using the fixed, original rig pose prevents clip blending from pulling
+      // the face permanently to one side on each step of the Walk cycle.
+      headNode.rotationQuaternion=yaw.multiply(pitch).multiply(neutralHeadRotation).normalize();
     };
-    // Apply after animation sampling, but before rendering. Some Babylon
-    // versions do not expose onAfterAnimationsObservable reliably.
-    if(scene.onAfterAnimationsObservable)scene.onAfterAnimationsObservable.add(applyHeadGaze);
-    else scene.onBeforeRenderObservable.add(applyHeadGaze);
+    // Always after animation evaluation, independent of the availability or
+    // timing of onAfterAnimationsObservable on different Babylon releases.
+    scene.onBeforeRenderObservable.add(applyHeadGaze);
     // Read-only diagnostics for in-browser checking of the neck motion.
     window.AYLASurubimHeadStatus=()=>({loaded,hasHead:!!headNode,
+      hasNeutralPose:!!neutralHeadRotation,
       yawRadians:headYaw,pitchRadians:headPitch,lookTargetRadians:desiredYaw,
-      phase:gazePhase});
+      phase:gazePhase,
+      currentRotation:headNode?.rotationQuaternion?.asArray()||null,
+      neutralRotation:neutralHeadRotation?.asArray()||null});
     B.SceneLoader.ImportMeshAsync('', 'assets/characters/', 'surubim.glb?v=1', scene, undefined, '.glb')
       .then(result=>{
         const container=result.meshes[0];
@@ -134,6 +127,7 @@
         if(!head)console.warn('[AYLA] Surubim head rig not found:',result.transformNodes.map(n=>n.name));
         if(head&&tail&&head.getAbsolutePosition().z>tail.getAbsolutePosition().z)visual.rotation.y=Math.PI;
         headNode=head||null;
+        neutralHeadRotation=headNode?.rotationQuaternion?.clone()||null;
         visual.parent=root;
         visual.scaling.setAll(1.17);
         for(const mesh of result.meshes){
