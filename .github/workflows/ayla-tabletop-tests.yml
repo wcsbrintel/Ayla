@@ -1,0 +1,28 @@
+name: AYLA tabletop games browser tests
+on:
+  push:
+    paths:
+      - 'chess-game.js'
+      - 'darts-game.js'
+      - 'tabletop-games.css'
+      - 'game.js'
+      - 'index.html'
+      - 'tests/ayla-tabletop-browser.cjs'
+      - '.github/workflows/ayla-tabletop-tests.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - name: Install browser test controller
+        run: npm install --no-save --no-package-lock puppeteer-core@24
+      - name: Run chess, darts and PEC MAN in Chromium
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/ayla-tabletop-server.log 2>&1 &
+          sleep 2
+          timeout --signal=TERM 100s node tests/ayla-tabletop-browser.cjs
