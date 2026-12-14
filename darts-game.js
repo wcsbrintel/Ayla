@@ -26,9 +26,12 @@ function score(x,y){
  return sector;
 }
 function breathing(now){
- const scaled=distance/2.37;
- return {x:anchor.x+(Math.sin(now*.0019)*.038+Math.sin(now*.0041)*.013)*scaled,
-         y:anchor.y+(Math.cos(now*.0015)*.042+Math.sin(now*.0035)*.017)*scaled};
+ // Explicit difficulty progression: greater distance creates substantially
+ // more pronounced breathing sway, not only a larger random throw scatter.
+ const scaled=Math.pow(distance/2.37,1.75);
+ const swayX=Math.sin(now*.0019)*.050+Math.sin(now*.0041)*.021;
+ const swayY=Math.cos(now*.0015)*.056+Math.sin(now*.0035)*.025;
+ return {x:anchor.x+swayX*scaled,y:anchor.y+swayY*scaled};
 }
 function draw(){
  if(!ctx)return;
@@ -76,7 +79,7 @@ function update(){
 function reset(){shots=[];finished=false;anchor={x:0,y:0};distance=Number($('aylaDartsDistance').value);update();draw();}
 function throwDart(){
  if(!open||finished)return;
- const scatter=(distance/2.37-.8)*.015;
+ const scatter=.015*Math.pow(distance/2.37,1.65);
  const x=aim.x+(Math.random()-.5)*scatter,y=aim.y+(Math.random()-.5)*scatter;
  shots.push({x,y,points:score(x,y),index:shots.length+1});
  window.AYLAArcadeSounds?.play('throw');
