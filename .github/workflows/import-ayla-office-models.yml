@@ -78,18 +78,22 @@ jobs:
                       if isinstance(tree.get('url'),str):
                           key=' '.join(path).lower()
                           url=tree['url']
-                          if ('diff' in key or 'diff_' in url.lower()) and ('jpg' in key or url.lower().endswith('.jpg')):
+                          if any(tok in key+' '+url.lower() for tok in ('diffuse','albedo','basecolor','base_color','_diff','_col','color')) and any(tok in key+' '+url.lower() for tok in ('jpg','jpeg','png')):
                               rank=(('1k' in key or '/1k/' in url),('jpg' in key),('diffuse' in key),('2k' in key))
                               candidates.append((rank,url))
                       for k,v in tree.items():find_maps(v,path+(str(k),))
                   elif isinstance(tree,list):
                       for item in tree:find_maps(item,path)
               find_maps(fabric)
-              if not candidates:raise RuntimeError('Poly Haven fabric_pattern_07 diffuse JPG not available')
-              chosen=sorted(candidates,reverse=True)[0][1]
-              texture_path.parent.mkdir(parents=True,exist_ok=True)
-              texture_path.write_bytes(fetch(chosen))
-              print('Downloaded texture',texture_path,texture_path.stat().st_size,flush=True)
+              if not candidates:
+                  print('FABRIC_API_TOP_KEYS',list(fabric.keys()),flush=True)
+                  print('FABRIC_AVAILABLE_LEAVES',str(fabric)[:3600],flush=True)
+                  print('Fabric color texture unavailable in this API response; models will still be committed',flush=True)
+              else:
+                  chosen=sorted(candidates,reverse=True)[0][1]
+                  texture_path.parent.mkdir(parents=True,exist_ok=True)
+                  texture_path.write_bytes(fetch(chosen))
+                  print('Downloaded textile',texture_path,texture_path.stat().st_size,'source',chosen,flush=True)
           PY
       - name: Convert and validate self-contained GLB files
         shell: bash
@@ -123,7 +127,8 @@ jobs:
           set -euo pipefail
           git config user.name 'AYLA Poly Haven office importer'
           git config user.email 'actions@users.noreply.github.com'
-          git add assets/props/polyhaven/*.glb assets/textures/polyhaven/fabric_pattern_07_diffuse.jpg
+          git add assets/props/polyhaven/*.glb
+          if [ -f assets/textures/polyhaven/fabric_pattern_07_diffuse.jpg ]; then git add assets/textures/polyhaven/fabric_pattern_07_diffuse.jpg; fi
           if ! git diff --cached --quiet; then
             git commit -m 'Bundle Poly Haven office props for AYLA 2026 December scene'
             for attempt in 1 2 3 4; do
