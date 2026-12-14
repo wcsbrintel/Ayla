@@ -255,7 +255,11 @@ function install(B,scene){
     {slug:'fancy_picture_frame_02',x:8.1,y:3.0,z:9.35,yaw:Math.PI,w:1.03,h:1.15,d:.16},
     {slug:'hanging_picture_frame_02',x:-2.8,y:2.8,z:-9.27,w:.85,h:1.0,d:.15}
   ];
-  walls.forEach((p,i)=>tasks.push(load({id:'wall-'+i,type:'wall',max:.75,...p})));
+  walls.forEach((p,i)=>tasks.push(load({id:'wall-'+i,type:'wall',max:.75,...p,
+    onSuccess:(root)=>{if(p.slug==='dartboard')for(const mesh of root.getChildMeshes(false)){
+      mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),interaction:'darts'};
+    }}
+  })));
   // Hide the superseded procedural clock to avoid a duplicate on the wall.
   scene.getMeshByName('v9-antique-clock')?.setEnabled(false);
   // Reading tools on two separate workstations; laid horizontally on the desk.
@@ -296,7 +300,14 @@ function install(B,scene){
   tasks.push(load({id:'chess-tea-table',slug:'chinese_tea_table',type:'seating',
     x:7.45,y:0,z:1.70,w:1.2,h:.55,d:1.06}));
   tasks.push(load({id:'chess-board',slug:'chess_set',type:'stationery',
-    x:7.45,y:.55,z:1.70,w:.46,h:.12,d:.46}));
+    x:7.45,y:.55,z:1.70,w:.46,h:.12,d:.46,
+    onSuccess:(root)=>{for(const mesh of root.getChildMeshes(false)){
+      mesh.isPickable=true;mesh.metadata={...(mesh.metadata||{}),interaction:'chess'};
+    }}}));
+  const chessClick=box('chess-click-surface',.52,.025,.52,7.45,.69,1.70,ceramic);
+  chessClick.visibility=.001;chessClick.isPickable=true;chessClick.metadata={interaction:'chess'};
+  const dartsClick=box('dartboard-click-surface',.035,.76,.76,11.41,1.85,1.25,ceramic);
+  dartsClick.visibility=.001;dartsClick.isPickable=true;dartsClick.metadata={interaction:'darts'};
   // Two authentic floor pillow sets, one on each side of the low chess table.
   // Each has a separate original GLB import; the western cushions retain
   // their original upholstery, while the eastern pair use fabric_pattern_07.
@@ -336,7 +347,7 @@ function install(B,scene){
   const officeChairs=[
     {x:4.70,z:-1.95,yaw:Math.PI},
     {x:-7.3,z:-7.05,yaw:Math.PI},
-    {x:5.4,z:2.40,yaw:Math.PI},
+    {x:5.4,z:5.65,yaw:Math.PI},
     {x:-6.0,z:6.75,yaw:Math.PI}
   ];
   officeChairs.forEach((p,i)=>tasks.push(load({id:'chair-'+i,
