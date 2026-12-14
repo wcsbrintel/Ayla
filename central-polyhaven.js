@@ -272,7 +272,7 @@ function install(B,scene){
   const stationery=[
     {slug:'clipboard',x:-8.22,z:-5.40,w:.39,h:.045,d:.48},
     {slug:'office_notepads',x:4.65,z:4.44,w:.42,h:.07,d:.32},
-    {slug:'binder_notebook',x:-6.66,z:5.60,w:.38,h:.085,d:.42}
+    {slug:'binder_notebook',x:-6.66,z:5.60,w:.76,h:.17,d:.84}
   ];
   stationery.forEach((p,i)=>tasks.push(load({id:'office-stationery-'+i,
     type:'stationery',x:p.x,y:1.13,z:p.z,w:p.w,h:p.h,d:p.d,slug:p.slug})));
