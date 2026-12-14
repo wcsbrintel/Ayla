@@ -1035,7 +1035,7 @@
     })();
     // Christmas tree: opposite side of the Central, in the southeast corner
     // near the entrance to Winston's office. Preserve scale and obstacle.
-    const treeX=9.40,treeZ=-7.85,treeHeight=1.92*2.5;
+    const treeX=8.20,treeZ=-7.60,treeHeight=1.92*2.5;
     const treeRoot=new B.TransformNode('ayla-christmas-tree',scene);
     treeRoot.position.set(treeX,-.053,treeZ);
     // Preserve the original tree's footprint center while enlarging by five.
