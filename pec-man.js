@@ -7,7 +7,9 @@
   if(!root || window.AYLAPecMan)return;
   const W=25,H=19,CELL=30,STORE='ayla-pec-man-record-v1',SAVE='ayla-arcade-pecman-progress-v1';
   // Base was 166ms per tile at level 1. 208ms is 20% less movement speed.
-  const ghostStepMs=level=>Math.max(115,208-(Math.max(1,level)-1)*9);
+  // Phase 1 enemies travel at 30% of the previous speed; progressively reach
+  // their former speed as phases increase, then become even faster.
+  const ghostStepMs=level=>Math.round(Math.max(105,208/(.30+Math.min(.95,(Math.max(1,level)-1)*.065))));
   const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
   const labels={
     pt:{subtitle:'ARCADE DE INTELIGÊNCIA',play:'JOGAR PEC MAN',start:'PEC MAN — INICIAR',resume:'CONTINUAR',restart:'REINICIAR',pause:'PAUSAR',exit:'VOLTAR À CENTRAL',score:'PONTUAÇÃO',record:'RECORDE PEC MAN',lives:'VIDAS',level:'FASE',remaining:'PISTAS',ready:'COLETE AS PISTAS',readyBody:'Percorra o labirinto, recolha todas as pistas e evite os perseguidores. As pistas especiais permitem neutralizá-los por alguns segundos.',paused:'JOGO PAUSADO',pausedBody:'Continue quando estiver pronto.',over:'FIM DE JOGO',overBody:'Sua pontuação foi registrada neste dispositivo.',clear:'FASE CONCLUÍDA',clearBody:'Todas as pistas coletadas. Próxima fase!',controls:'SETAS OU WASD PARA MOVER · P PARA PAUSAR · ESC PARA SAIR',tip:'Pistas especiais concedem proteção temporária. Cada fase vale um bônus de 500 pontos.',bonus:'DOSSIÊ COLETADO +250',power:'PROTEÇÃO ATIVA',newRecord:'NOVO RECORDE'},
@@ -31,7 +33,7 @@
   const canvas=$('pecManCanvas'),ctx=canvas.getContext('2d');
   let locale='pt',closeCallback=null,open=false,mode='ready',lastFrame=0,frameId=0;
   let maze=[],dots=[],player={x:1,y:1,dir:'right',wish:'right'},ghosts=[],score=0,best=0,lives=3,level=1,remaining=0;
-  let activePower=0,invulnerable=0,bonus=null,bonusShown=false,playerAcc=0,ghostAcc=0,noticeUntil=0,noticeText='';
+  let activePower=0,invulnerable=0,bonus=null,bonusShown=false,dossiers=[],playerAcc=0,ghostAcc=0,noticeUntil=0,noticeText='';
   const millis=()=>performance.now();
   // Original synthesized arcade melody; no copyrighted audio is embedded.
   let soundCtx=null,songClock=null,songStep=0,ambientSuspended=false;
@@ -80,7 +82,7 @@
     const now=millis();
     try{localStorage.setItem(SAVE,JSON.stringify({
       v:1,maze,dots,player,ghosts:ghosts.map(g=>({...g,inactiveLeft:Math.max(0,g.inactiveUntil-now)})),
-      score,best,lives,level,remaining,bonus,bonusShown,
+      score,best,lives,level,remaining,bonus,bonusShown,dossiers,
       powerLeft:Math.max(0,activePower-now),invulnerableLeft:Math.max(0,invulnerable-now),
       mode:mode==='playing'?'paused':mode
     }));}catch(e){}
@@ -104,6 +106,7 @@
       lives=Math.max(0,Math.min(3,Number(data.lives)||0));
       level=Math.max(1,Math.floor(Number(data.level)||1));
       remaining=Math.max(0,Number(data.remaining)||0);bonus=data.bonus||null;
+      dossiers=Array.isArray(data.dossiers)?data.dossiers.filter(p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&walkable(p.x,p.y)):[];
       bonusShown=!!data.bonusShown;
       activePower=now+Math.max(0,data.powerLeft||0);
       invulnerable=now+Math.max(0,data.invulnerableLeft||0);
@@ -156,6 +159,10 @@
     for(const g of ghosts)dots[g.y][g.x]=0;
     remaining=dots.reduce((n,row)=>n+row.filter(v=>v>0).length,0);
     bonus=nearestOpen((W/2)|0,(H/2)|0);bonusShown=false;
+    // Extra dossiers are separate from regular dots and do not interfere
+    // with clearing a stage. Their powers can be collected at any time.
+    dossiers=[[5,4],[W-6,4],[5,H-5],[W-6,H-5],[Math.floor(W/2),Math.floor(H/2)]].map(([x,y])=>nearestOpen(x,y))
+      .filter((p,i,a)=>!(p.x===1&&p.y===1)&&a.findIndex(v=>v.x===p.x&&v.y===p.y)===i);
     playerAcc=0;ghostAcc=0;activePower=0;invulnerable=millis()+2200;
     refreshHud();
   }
@@ -208,6 +215,12 @@
     if(walkable(p.x,p.y))player.dir=player.wish;
     else p=nextStep(player.x,player.y,player.dir);
     if(walkable(p.x,p.y)){player.x=p.x;player.y=p.y;}
+    const dossierIndex=dossiers.findIndex(p=>p.x===player.x&&p.y===player.y);
+    if(dossierIndex>=0){
+      dossiers.splice(dossierIndex,1);addScore(250);
+      activePower=millis()+5000;invulnerable=0;
+      soundEffect('dossier');notice(msg().bonus+' · 5s');
+    }
     const item=dots[player.y][player.x];
     if(item){
       dots[player.y][player.x]=0;remaining--;
@@ -218,7 +231,8 @@
       if(remaining===0){addScore(500);mode='clear';stopGameMusic();soundEffect('victory');setCurtain('clear');notice(msg().clear);}
     }
     if(bonusShown&&bonus&&player.x===bonus.x&&player.y===bonus.y){
-      addScore(250);bonus=null;soundEffect('dossier');notice(msg().bonus);
+      addScore(250);bonus=null;activePower=millis()+5000;invulnerable=0;
+      soundEffect('dossier');notice(msg().bonus+' · 5s');
     }
   }
   function bfsDirection(entity,target){
@@ -256,13 +270,13 @@
     g.x=p.x;g.y=p.y;g.dir=picked;
   }
   function checkCollision(now){
-    if(now<invulnerable)return;
     for(let i=0;i<ghosts.length;i++){
       const g=ghosts[i];
       if(now<g.inactiveUntil||g.x!==player.x||g.y!==player.y)continue;
       if(now<activePower){
         addScore(200);g.x=g.home.x;g.y=g.home.y;g.inactiveUntil=now+1800;notice('+200');
       }else{
+        if(now<invulnerable)continue;
         lives--;soundEffect('hit');invulnerable=now+2700;player.x=1;player.y=1;player.dir='right';player.wish='right';
         ghosts.forEach((enemy,index)=>{enemy.x=enemy.home.x;enemy.y=enemy.home.y;enemy.inactiveUntil=now+750+index*250;});
         activePower=0;
@@ -306,6 +320,14 @@
         ctx.fillStyle=dot===2?'#e7d484':'#88df9d';ctx.fill();
         if(dot===2){ctx.strokeStyle='#e7d48488';ctx.lineWidth=2;ctx.strokeRect(px+8,py+8,14,14);}
       }
+    }
+    for(const dossier of dossiers){
+      const px=(dossier.x+.5)*CELL,py=(dossier.y+.5)*CELL;
+      ctx.save();ctx.translate(px,py);ctx.rotate(-.12);
+      ctx.fillStyle='#ffe2a1';ctx.fillRect(-9,-7,18,14);
+      ctx.strokeStyle='#bc8350';ctx.lineWidth=1.4;ctx.strokeRect(-9,-7,18,14);
+      ctx.fillStyle='#286a51';ctx.fillRect(-5,-3,10,2);ctx.fillRect(-5,1,7,1.4);
+      ctx.restore();
     }
     if(bonusShown&&bonus){
       const bx=(bonus.x+.5)*CELL,by=(bonus.y+.5)*CELL;
