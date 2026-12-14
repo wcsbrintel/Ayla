@@ -137,6 +137,11 @@ function setLanguage(lang){
  if(localeText[lang])locale=lang;
  const t=localeText[locale];
  for(const [id,key] of Object.entries({jiboiaBack:'back',jiboiaScoreLabel:'score',jiboiaBestLabel:'best',jiboiaLevelLabel:'level',jiboiaLengthLabel:'length',jiboiaHow:'controls',jiboiaRestart:'restart',jiboiaProgress:'progress'}))$(id).textContent=t[key];
+
+ const directions={pt:{up:'CIMA',down:'BAIXO',left:'ESQUERDA',right:'DIREITA',board:'Tabuleiro JIBOIA'},en:{up:'UP',down:'DOWN',left:'LEFT',right:'RIGHT',board:'JIBOIA snake board'},es:{up:'ARRIBA',down:'ABAJO',left:'IZQUIERDA',right:'DERECHA',board:'Tablero de JIBOIA'}};
+ const accessible=directions[locale];
+ screen.querySelectorAll('[data-jiboia]').forEach(b=>b.setAttribute('aria-label',accessible[b.dataset.jiboia]||b.dataset.jiboia));
+ $('jiboiaCanvas').setAttribute('aria-label',accessible.board);
  curtain();
 }
 $('jiboiaBack').addEventListener('click',()=>{if(onBack)onBack();else closeGame();});
