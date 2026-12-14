@@ -22,6 +22,7 @@ function install(B,scene){
   const wood=material('wood','#785940'),dark=material('iron','#353635',.65);
   const brass=material('brass','#a08753',.65),green=material('leaf','#426b46');
   const ceramic=material('ceramic','#77665e');
+  const cloth=material('chess-cushion','#506655');
   function box(name,w,h,d,x,y,z,mat,parent){
     const m=B.MeshBuilder.CreateBox('central-'+name,{width:w,height:h,depth:d},scene);
     m.position.set(x,y,z);m.material=mat;m.parent=parent||null;m.isPickable=false;
@@ -52,6 +53,8 @@ function install(B,scene){
         box(spec.id+'-leg',.075,.46,.075,xx,.24,zz,dark,r);
     }else if(spec.type==='screen'){
       box(spec.id+'-surface',spec.w,Math.min(spec.h,2.3),.06,0,Math.min(spec.h,2.3)/2,0,ceramic,r);
+    }else if(spec.type==='cushion'){
+      box(spec.id+'-seat',.54,.12,.54,0,.085,0,cloth,r);
     }else if(spec.type==='sign'){
       box(spec.id+'-warning',.52,.62,.10,0,.36,0,brass,r);
     }else if(spec.type==='plant'){
@@ -231,13 +234,12 @@ function install(B,scene){
     }
   }));
   const ground=[
-    {slug:'metal_stool_03',x:6.45,z:-4.42,max:.56},
-    {slug:'vintage_suitcase',x:-9.95,z:-7.2,max:.71,scaleFactor:5},
-    {slug:'vintage_suitcase',x:-9.1,z:-6.65,max:.71,scaleFactor:5},
+    // One suitcase only; size is half of the previous fivefold model.
+    {slug:'vintage_suitcase',x:-9.72,z:-7.05,max:.71,scaleFactor:2.5},
     // One copy only: the GLB already contains both boots. Previous code
     // loaded this same model twice, producing the duplicate seen in the game.
     {slug:'rubber_boots',x:8.2,z:5.15,max:.55,scaleFactor:2},
-    {slug:'old_military_crate',x:-7.90,z:6.85,max:.67,scaleFactor:10}
+    {slug:'old_military_crate',x:-7.90,z:6.85,max:.67,scaleFactor:3}
   ];
   ground.forEach((g,i)=>tasks.push(load({id:'ground-'+i,type:'metal',y:0,...g})));
   // Crates on the floor can have multiple meshes in a single GLB; no
@@ -272,18 +274,51 @@ function install(B,scene){
 
   tasks.push(load({id:'coffee-seating',slug:'outdoor_table_chair_set_01',type:'seating',
     x:-7.45,y:0,z:1.75,w:2.6,d:2.275,h:1.027}));
+  // Refreshments belong on the small cafe tabletop, rather than on the floor.
+  tasks.push(load({id:'cafe-thermos',slug:'plastic_thermos',type:'metal',
+    x:-7.71,y:.84,z:1.72,w:.15,h:.33,d:.15}));
+  tasks.push(load({id:'cafe-buns',slug:'hamburger_buns',type:'metal',
+    x:-7.20,y:.84,z:1.74,w:.29,h:.12,d:.26}));
+  // Archive desk, clear of its laptop and larger sculptures.
+  tasks.push(load({id:'round-spectacles',slug:'round_spectacles',type:'stationery',
+    x:-6.30,y:1.13,z:5.10,w:.20,h:.035,d:.13}));
+  tasks.push(load({id:'chopin-boombox',slug:'boombox',type:'metal',
+    x:-5.03,y:1.13,z:5.06,w:.42,h:.26,d:.22,
+    onSuccess:root=>{for(const m of root.getChildMeshes(false)){
+      m.metadata={...(m.metadata||{}),interaction:'boombox'};m.isPickable=true;
+    }}}));
+  // Invisible click zone works even while the GLB downloads.
+  const radioPick=box('boombox-hit-target',.48,.28,.26,-5.03,1.30,5.06,ceramic);
+  radioPick.visibility=.001;radioPick.isPickable=true;
+  radioPick.metadata={interaction:'boombox'};
+  // Tea and chess beside the arcade; nearby cushions remain separate from
+  // the playable circulation and do not interfere with machine interaction.
+  tasks.push(load({id:'chess-tea-table',slug:'chinese_tea_table',type:'seating',
+    x:7.45,y:0,z:1.70,w:1.2,h:.55,d:1.06}));
+  tasks.push(load({id:'chess-board',slug:'chess_set',type:'stationery',
+    x:7.45,y:.55,z:1.70,w:.46,h:.12,d:.46}));
+  for(const [i,x,z] of [[0,6.65,1.70],[1,8.25,1.70],[2,7.45,2.48]]){
+    const cushion=box('chess-floor-cushion-'+i,.53,.13,.53,x,.07,z,cloth);
+    cushion.rotation.y=i*.29;
+  }
+  // Eight ceiling pendants, separated from the structure and scaled to people.
+  for(const [i,x,z] of [
+    [0,-7.9,-5.25],[1,-2.65,-5.25],[2,2.55,-5.25],[3,7.65,-5.25],
+    [4,-7.9,2.85],[5,-2.65,2.85],[6,2.55,2.85],[7,7.65,2.85]
+  ])tasks.push(load({id:'ceiling-cage-'+i,slug:'caged_hanging_light',
+    type:'metal',x,y:4.25,z,w:.42,h:.70,d:.42}));
+  tasks.push(load({id:'fire-alarm',slug:'fire_alarm',type:'wall',
+    x:-11.48,y:1.90,z:-3.35,yaw:Math.PI/2,w:.19,h:.27,d:.13}));
   // One lounge chair per workstation. These are non-interactive furniture,
   // aligned toward the corresponding laptop and kept outside desk footprints.
   const officeChairs=[
     {x:4.70,z:-1.95,yaw:Math.PI},
     {x:-8.0,z:-6.15,yaw:Math.PI},
-    {x:5.4,z:2.60,yaw:Math.PI},
+    {x:5.4,z:5.55,yaw:Math.PI},
     {x:-6.0,z:3.95,yaw:Math.PI}
   ];
   officeChairs.forEach((p,i)=>tasks.push(load({id:'chair-'+i,
     slug:'GreenChair_01',type:'chair',x:p.x,y:0,z:p.z,w:.78,h:1.03,d:.88,yaw:p.yaw})));
-  tasks.push(load({id:'projector-screen',slug:'projector_screen',type:'screen',
-    x:8.83,y:0,z:-7.18,w:1.45,h:2.35,d:.75,yaw:-Math.PI/2}));
   tasks.push(load({id:'wet-floor-sign',slug:'WetFloorSign_01',type:'sign',
     x:8.55,y:0,z:6.91,w:.58,h:.76,d:.54}));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
@@ -314,8 +349,8 @@ function install(B,scene){
   obstacles.push(
     {x:-10.15,z:1.6,w:2.30,d:1.44,tag:'central-coffee-cart'},
     {x:-7.45,z:1.75,w:2.6,d:2.275,tag:'central-coffee-seating'},
+    {x:7.45,z:1.70,w:1.2,d:1.06,tag:'central-chess-table'},
     ...officeChairs.map((c,i)=>({x:c.x,z:c.z,w:.78,d:.88,tag:'central-chair-'+i})),
-    {x:8.83,z:-7.18,w:1.45,d:.75,tag:'central-projector-screen'},
     {x:8.55,z:6.91,w:.58,d:.54,tag:'central-wet-floor-sign'},
     {x:-.3,z:7.4,w:2.3,d:1.05,tag:'central-sofa'},
     {x:-10.6,z:7.7,w:.86,d:.86,tag:'central-plant-west'},
