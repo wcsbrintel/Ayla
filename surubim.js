@@ -77,8 +77,10 @@
       // Look forward and stabilize the gaze while walking; listen/look toward
       // the player during a meow without interrupting the jaw animation.
       if(walking){
-        desiredYaw=.075*Math.sin(time*1.45);
-        desiredPitch=.015;
+        // Alternate looking forward, left and right while walking.
+        // This overrides persistent turn poses from the glTF Walk animation.
+        desiredYaw=.27*Math.sin(time*.88);
+        desiredPitch=.012*Math.sin(time*.9);
       }
       if(calling&&active&&distance<3.6){
         const angle=wrapAngle(Math.atan2(-dx,-dz)-root.rotation.y);
@@ -126,7 +128,7 @@
       .then(result=>{
         const container=result.meshes[0];
         container.parent=visual;
-        const head=result.transformNodes.find(node=>/(?:^|[|:_])head(?:\\.\\d+)?$/i.test(node.name)) ||
+        const head=result.transformNodes.find(node=>/(?:^|[|:_])head(?:\.\d+)?$/i.test(node.name)) ||
           result.transformNodes.find(node=>/head/i.test(node.name) && !/headend|headtip/i.test(node.name));
         const tail=result.transformNodes.find(node=>/tailbase/i.test(node.name));
         if(!head)console.warn('[AYLA] Surubim head rig not found:',result.transformNodes.map(n=>n.name));
@@ -166,6 +168,8 @@
     let rest=1.2;
     let blockedFor=0;
     let destinationFailures=0;
+    let sitUntil=0;
+    let sitting=false;
 
 
     function walk(dt,navigation,people){
@@ -197,7 +201,7 @@
       const distance=Math.hypot(dx,dz);
       if(distance<.09){
         route.shift();
-        if(!route.length)rest=1.35;
+        if(!route.length){rest=2.4+Math.random()*2.1;sitUntil=time+rest;}
         return 0;
       }
       const heading=Math.atan2(-dx,-dz);
@@ -251,8 +255,10 @@
       if((!active||time>=speakingUntil)&&subtitle.textContent)subtitle.textContent='';
       const calling=active&&time<speakingUntil-.85;
       const moved=active&&!calling?walk(dt,navigation,people):0;
+      sitting=active&&!calling&&moved<=.001&&time<sitUntil;
       updateGaze(dt,player,active,moved>.001,calling);
-      animate(dt,calling?'Meow':moved>.001?'Walk':'Idle');
+      const sitClip=[...actions.keys()].find(name=>/^(sit|sitting|sit_idle)$/i.test(name));
+      animate(dt,calling?'Meow':moved>.001?'Walk':sitting&&sitClip?sitClip:'Idle');
     }
 
     return {
