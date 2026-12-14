@@ -67,14 +67,14 @@ function rotated(m,dir){
 }
 function move(dx,dy){
  if(mode!=='playing')return false;
- if(fits(piece.m,piece.x+dx,piece.y+dy)){piece.x+=dx;piece.y+=dy;return true;}
+ if(fits(piece.m,piece.x+dx,piece.y+dy)){piece.x+=dx;piece.y+=dy;if(dx)window.AYLAArcadeSounds?.play('move',.015);return true;}
  return false;
 }
 function rotate(dir){
  if(mode!=='playing')return;
  const n=rotated(piece.m,dir);
  for(const [dx,dy] of [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]]){
-  if(fits(n,piece.x+dx,piece.y+dy)){piece.m=n;piece.x+=dx;piece.y+=dy;persist();paint();return;}
+  if(fits(n,piece.x+dx,piece.y+dy)){piece.m=n;piece.x+=dx;piece.y+=dy;window.AYLAArcadeSounds?.play('rotate');persist();paint();return;}
  }
 }
 function lock(){
@@ -85,14 +85,14 @@ function lock(){
  }
  let cleared=0;
  for(let y=H-1;y>=0;y--)if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(W).fill(null));cleared++;y++;}
- if(cleared){score+=(0,100,300,500,800)[cleared]*level;lines+=cleared;level=1+Math.floor(lines/10);}
+ if(cleared){score+=(0,100,300,500,800)[cleared]*level;lines+=cleared;level=1+Math.floor(lines/10);window.AYLAArcadeSounds?.play('line');}else window.AYLAArcadeSounds?.play('lock',.020);
  if(score>best)best=score;
  piece=pieceFor(nextType);nextType=drawNextType();
- if(above||!fits(piece.m,piece.x,piece.y)){mode='gameover';window.AYLAAudioV9?.resumeAfterGame?.();}
+ if(above||!fits(piece.m,piece.x,piece.y)){mode='gameover';window.AYLAArcadeSounds?.play('fail');window.AYLAAudioV9?.resumeAfterGame?.();}
  persist();showCurtain();paint();
 }
 function gravity(){if(!move(0,1))lock();else persist();}
-function drop(){if(mode!=='playing')return;let n=0;while(move(0,1)&&n<H+4)n++;score+=n*2;if(score>best)best=score;lock();}
+function drop(){if(mode!=='playing')return;window.AYLAArcadeSounds?.play('drop');let n=0;while(move(0,1)&&n<H+4)n++;score+=n*2;if(score>best)best=score;lock();}
 function action(which){
  if(which==='turn'){rotate(1);return;}
  if(which==='backturn'){rotate(-1);return;}
@@ -105,7 +105,7 @@ function action(which){
 function newGame(){initial();persist();showCurtain();paint();}
 function start(){
  if(mode==='gameover')initial();
- mode='playing';last=0;acc=0;
+ mode='playing';last=0;acc=0;window.AYLAArcadeSounds?.play('start');
  window.AYLAAudioV9?.suspendForGame?.();
  persist();showCurtain();paint();
 }
