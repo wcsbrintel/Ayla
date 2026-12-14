@@ -66,8 +66,19 @@
      const len=Math.hypot(dx,dz);
      if(len<.14)return {arrived:true,moving:false};
      dx/=len;dz/=len;
-     const a=move(at,dx*Math.min(len,dt*1.05),dz*Math.min(len,dt*1.05),.39,other,null);
-     const moving=a.distance>.006;
+     const stride=Math.min(len,dt*1.34);
+     let a=move(at,dx*stride,dz*stride,.36,other,null);
+     if(a.distance<.002){
+       // Dodge another moving actor instead of becoming permanently blocked.
+       const side=((Math.round(at.x*13)+Math.round(at.z*17))&1)?1:-1;
+       const lateral=move(at,-dz*stride*side,dx*stride*side,.36,other,null);
+       if(lateral.distance>.003)a=lateral;
+       else{
+         const opposite=move(at,dz*stride*side,-dx*stride*side,.36,other,null);
+         if(opposite.distance>.003)a=opposite;
+       }
+     }
+     const moving=a.distance>.002;
      at.x=a.x;at.z=a.z;
      if(moving){
        const yaw=Math.atan2(-dx,-dz),old=actor.root.rotation.y;
