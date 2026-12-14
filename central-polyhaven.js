@@ -235,7 +235,9 @@ function install(B,scene){
   }));
   const ground=[
     // One suitcase only; size is half of the previous fivefold model.
-    {slug:'vintage_suitcase',x:-9.55,z:-3.55,max:.71,scaleFactor:2.5},
+    // Keep the existing case model and size, rotate both embedded luggage pieces
+    // 90 degrees and place them next to the DOSSIER table's lateral (west) edge.
+    {slug:'vintage_suitcase',x:-10.22,z:-5.63,max:.71,scaleFactor:2.5,yaw:Math.PI/2},
     // One copy only: the GLB already contains both boots. Previous code
     // loaded this same model twice, producing the duplicate seen in the game.
     {slug:'rubber_boots',x:8.05,z:7.60,max:.55,scaleFactor:2},
@@ -265,10 +267,9 @@ function install(B,scene){
   // Reading tools on two separate workstations; laid horizontally on the desk.
   for(const [i,x,z] of [[0,-6.35,-5.48],[1,6.45,4.36]])
     tasks.push(load({id:'magnifier-'+i,slug:'magnifying_glass_01',type:'metal',x,y:1.13,z,w:.33,h:.095,d:.35,yaw:Math.PI/6}));
-  // Four original Poly Haven stationery assets, each anchored on a different
-  // desk to avoid collisions and unnecessary duplication.
+  // No pencil/pen container on TERMINAL; keep the three other desk-specific
+  // stationery objects in their existing positions.
   const stationery=[
-    {slug:'stationery_supplies',x:4.65,z:-2.93,w:.35,h:.28,d:.35},
     {slug:'clipboard',x:-8.22,z:-5.40,w:.39,h:.045,d:.48},
     {slug:'office_notepads',x:4.65,z:4.44,w:.42,h:.07,d:.32},
     {slug:'binder_notebook',x:-6.66,z:5.60,w:.38,h:.085,d:.42}
@@ -346,7 +347,9 @@ function install(B,scene){
   // aligned toward the corresponding laptop and kept outside desk footprints.
   const officeChairs=[
     {x:4.70,z:-1.95,yaw:Math.PI},
-    {x:-7.3,z:-7.05,yaw:Math.PI},
+    // DOSSIER chair: move to the opposite (north) side while preserving its
+    // current size, rotation, model and upholstery.
+    {x:-7.3,z:-4.25,yaw:Math.PI},
     {x:5.4,z:5.65,yaw:Math.PI},
     {x:-6.0,z:6.75,yaw:Math.PI}
   ];
@@ -381,6 +384,7 @@ function install(B,scene){
     x:9.75,y:0,z:7.45,w:.86,h:1.55,d:.86,max:1.1}));
   obstacles.push(
     {x:-10.65,z:1.6,w:1.44,d:2.30,tag:'central-coffee-cart'},
+    {x:-10.22,z:-5.63,w:1.55,d:.92,tag:'central-dossier-suitcases'},
     {x:-7.45,z:1.75,w:2.6,d:2.275,tag:'central-coffee-seating'},
     {x:7.45,z:1.70,w:1.2,d:1.06,tag:'central-chess-table'},
     ...officeChairs.map((c,i)=>({x:c.x,z:c.z,w:.78,d:.88,tag:'central-chair-'+i})),
