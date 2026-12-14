@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json,pathlib,urllib.request,urllib.parse,time
-          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
+          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox','throw_pillows_01','mid_century_lounge_chair')
           root=pathlib.Path('/tmp/ayla-office-ph')
           def fetch(url):
               for attempt in range(4):
@@ -67,6 +67,29 @@ jobs:
                       file.parent.mkdir(parents=True,exist_ok=True)
                       file.write_bytes(fetch(source['url']))
               print('Downloaded',name,resolution,flush=True)
+          # Fetch the seamless Poly Haven textile for ONE of the two throw
+          # pillow sets, keeping the original pattern on the other.
+          texture_path=pathlib.Path('assets/textures/polyhaven/fabric_pattern_07_diffuse.jpg')
+          if not texture_path.exists():
+              fabric=json.loads(fetch('https://api.polyhaven.com/files/fabric_pattern_07'))
+              candidates=[]
+              def find_maps(tree,path=()):
+                  if isinstance(tree,dict):
+                      if isinstance(tree.get('url'),str):
+                          key=' '.join(path).lower()
+                          url=tree['url']
+                          if ('diff' in key or 'diff_' in url.lower()) and ('jpg' in key or url.lower().endswith('.jpg')):
+                              rank=(('1k' in key or '/1k/' in url),('jpg' in key),('diffuse' in key),('2k' in key))
+                              candidates.append((rank,url))
+                      for k,v in tree.items():find_maps(v,path+(str(k),))
+                  elif isinstance(tree,list):
+                      for item in tree:find_maps(item,path)
+              find_maps(fabric)
+              if not candidates:raise RuntimeError('Poly Haven fabric_pattern_07 diffuse JPG not available')
+              chosen=sorted(candidates,reverse=True)[0][1]
+              texture_path.parent.mkdir(parents=True,exist_ok=True)
+              texture_path.write_bytes(fetch(chosen))
+              print('Downloaded texture',texture_path,texture_path.stat().st_size,flush=True)
           PY
       - name: Convert and validate self-contained GLB files
         shell: bash
@@ -84,7 +107,7 @@ jobs:
           done
           python3 - <<'PY'
           import json,pathlib,struct
-          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
+          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox','throw_pillows_01','mid_century_lounge_chair')
           for name in names:
               p=pathlib.Path('assets/props/polyhaven')/(name+'.glb')
               data=p.read_bytes()
@@ -100,7 +123,7 @@ jobs:
           set -euo pipefail
           git config user.name 'AYLA Poly Haven office importer'
           git config user.email 'actions@users.noreply.github.com'
-          git add assets/props/polyhaven/*.glb
+          git add assets/props/polyhaven/*.glb assets/textures/polyhaven/fabric_pattern_07_diffuse.jpg
           if ! git diff --cached --quiet; then
             git commit -m 'Bundle Poly Haven office props for AYLA 2026 December scene'
             for attempt in 1 2 3 4; do
