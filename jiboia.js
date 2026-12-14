@@ -45,7 +45,7 @@ function save(){
 }
 function turn(d){
  if(!dirs[d]||mode!=='playing'||turnQueued||opposite[dir]===d)return;
- nextDir=d;turnQueued=true;
+ nextDir=d;turnQueued=true;window.AYLAArcadeSounds?.play('turn',.012);
 }
 function step(){
  dir=nextDir;turnQueued=false;
@@ -54,11 +54,12 @@ function step(){
  // Moving into the tail's vacated position is legal unless eating.
  const relevant=body.slice(0,body.length-(eats?0:1));
  if(n.x<0||n.x>=W||n.y<0||n.y>=H||relevant.some(p=>p.x===n.x&&p.y===n.y)){
-  mode='gameover';window.AYLAAudioV9?.resumeAfterGame?.();save();draw();return;
+  mode='gameover';window.AYLAArcadeSounds?.play('fail');window.AYLAAudioV9?.resumeAfterGame?.();save();draw();return;
  }
  body.unshift(n);
  if(eats){
-  eaten++;level=1+Math.floor(eaten/5);score+=10*level;best=Math.max(best,score);
+  const previousLevel=level;eaten++;level=1+Math.floor(eaten/5);score+=10*level;best=Math.max(best,score);
+  window.AYLAArcadeSounds?.play(level>previousLevel?'level':'eat');
   food=randFood();
   if(!food){mode='win';window.AYLAAudioV9?.resumeAfterGame?.();}
  }else body.pop();
@@ -66,7 +67,7 @@ function step(){
 }
 function start(){
  if(mode==='gameover'||mode==='win')init();
- mode='playing';acc=0;last=0;window.AYLAAudioV9?.suspendForGame?.();save();draw();
+ mode='playing';acc=0;last=0;window.AYLAArcadeSounds?.play('start');window.AYLAAudioV9?.suspendForGame?.();save();draw();
 }
 function pause(){
  if(mode==='playing'){mode='paused';window.AYLAAudioV9?.resumeAfterGame?.();}
