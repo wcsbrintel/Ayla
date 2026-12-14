@@ -1039,14 +1039,16 @@
         if(importedRoot)importedRoot.dispose();
       }
     })();
-    // Christmas tree: opposite side of the Central, in the southeast corner
-    // near the entrance to Winston's office. Preserve scale and obstacle.
-    const treeX=8.20,treeZ=-7.60,treeHeight=1.92*2.5;
+    // Small Christmas centerpiece ON the DOSSIER table, not on the floor.
+    // Right/front part of the desktop is clear of the laptop, clipboard,
+    // magnifying glass, lamp, plant and other evidence.
+    const treeX=-7.15,treeZ=-4.99,treeHeight=.62;
     const treeRoot=new B.TransformNode('ayla-christmas-tree',scene);
-    treeRoot.position.set(treeX,-.053,treeZ);
-    // Preserve the original tree's footprint center while enlarging by five.
-    // Both the local stand-in and the original GLB receive this scale.
-    treeRoot.scaling.setAll(2.5);
+    treeRoot.position.set(treeX,1.13,treeZ);
+    // Original procedural model is ~1.92 m high. 0.32x yields a modest
+    // 62 cm desktop decoration while keeping its proportions uniform.
+    const treeTableScale=treeHeight/1.92;
+    treeRoot.scaling.setAll(treeTableScale);
     const temporaryTree=new B.TransformNode('christmas-tree-local-preview',scene);
     temporaryTree.parent=treeRoot;
     const treeMaterials=[];
@@ -1102,11 +1104,11 @@
     }
     for(let i=0;i<10;i++){const n=(i+1)%10;si.push(0,1+n,1+i,11,12+i,12+n,1+i,1+n,12+n,1+i,12+n,12+i);}
     const starData=new B.VertexData();starData.positions=sv;starData.indices=si;const sn=[];B.VertexData.ComputeNormals(sv,si,sn);starData.normals=sn;starData.applyToMesh(star);treeMesh(star,gold,0,1.785,0);
-    // Try the repository copy first, then the exact lighter Grab3D original.
-    // Asset containers keep imports invisible until the model is normalized.
+    // Prefer the exact real Grab3D light model when locally available.
+    // Only use the procedural stand-in if the actual asset is unavailable.
+    // Containers remain hidden until their scaling and origin are normalized.
     const treeSources=[
-      ['assets/decor/','realistic-christmas-tree-light.glb'],
-      ['https://grab3d.com/dl/realistic-christmas-tree/','realistic-christmas-tree-light.glb']
+      ['assets/decor/','realistic-christmas-tree-light.glb']
     ];
     async function loadChristmasTree(){
       for(const [root,file] of treeSources){
@@ -1123,7 +1125,7 @@
           for(const m of meshes){m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;min=B.Vector3.Minimize(min,b.minimumWorld);max=B.Vector3.Maximize(max,b.maximumWorld);m.isPickable=false;}
           const height=max.y-min.y;
           if(!Number.isFinite(height)||height<=0)throw Error('Invalid Christmas tree bounds');
-          const scale=(treeHeight/2.5)/height;
+          const scale=(treeHeight/treeTableScale)/height;
           importedRoot.scaling.setAll(scale);
           importedRoot.position.set(-(min.x+max.x)*scale/2,-min.y*scale,-(min.z+max.z)*scale/2);
           importedRoot.parent=treeRoot;
@@ -1143,7 +1145,9 @@
       ...(polyhavenFurniture?.obstacles||[]),
       ...(centralDecor?.obstacles||[]),
       {x:10.02,z:.6,w:1.30,d:1.13,tag:'pec-man-arcade'},
-      {x:treeX,z:treeZ,w:1.36,d:1.27,tag:'christmas-tree-trunk'}]);
+      // No floor obstacle: the Christmas tree sits on the existing solid
+      // desk and must not affect Winston, Theo or Surubim's foot navigation.
+      ]);
     crowd=window.AYLACrowdV9.create(B,scene,navigation,ayla,winston,()=>playerActive&&!activePanel&&!cinematicPending,()=>lang,surubim.collider);
     function peopleExcept(actor){
       return [ayla,winston,...(crowd?.actors||[]).map(c=>c.actor)].filter(a=>a&&a!==actor)
