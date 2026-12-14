@@ -383,6 +383,11 @@
     const t=msg();
     const fields={pecManSubtitle:t.subtitle,pecManExit:t.exit,pecManScoreLabel:t.score,pecManRecordLabel:t.record,pecManLevelLabel:t.level,pecManLivesLabel:t.lives,pecManRemainingLabel:t.remaining,pecManTip:t.tip,pecManControls:t.controls,pecManPowerLabel:t.power};
     Object.keys(fields).forEach(id=>{$(id).textContent=fields[id];});
+
+    const directions={pt:{up:'CIMA',down:'BAIXO',left:'ESQUERDA',right:'DIREITA',board:'Labirinto de PEC MAN'},en:{up:'UP',down:'DOWN',left:'LEFT',right:'RIGHT',board:'PEC MAN maze'},es:{up:'ARRIBA',down:'ABAJO',left:'IZQUIERDA',right:'DERECHA',board:'Laberinto de PEC MAN'}};
+    const accessibility=directions[locale];
+    section.querySelectorAll('[data-pm-dir]').forEach(b=>b.setAttribute('aria-label',accessibility[b.dataset.pmDir]||b.dataset.pmDir));
+    $('pecManCanvas').setAttribute('aria-label',accessibility.board);
     $('pecManRestart').textContent=t.restart;
     setCurtain(mode);refreshHud();
   }
