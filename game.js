@@ -1058,7 +1058,7 @@
       ...(polyhavenFurniture?.obstacles||[]),
       ...(centralDecor?.obstacles||[]),
       {x:10.02,z:.6,w:1.30,d:1.13,tag:'pec-man-arcade'},
-      {x:treeX,z:treeZ,w:6.8,d:6.35,tag:'christmas-tree'}]);
+      {x:treeX,z:treeZ,w:1.36,d:1.27,tag:'christmas-tree-trunk'}]);
     crowd=window.AYLACrowdV9.create(B,scene,navigation,ayla,winston,()=>playerActive&&!activePanel&&!cinematicPending,()=>lang,surubim.collider);
     function peopleExcept(actor){
       return [ayla,winston,...(crowd?.actors||[]).map(c=>c.actor)].filter(a=>a&&a!==actor)
