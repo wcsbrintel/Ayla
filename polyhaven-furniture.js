@@ -141,7 +141,7 @@
             box(id+'-'+b,thickness,height,.17,(b-2.5)*.058,height/2,0,
                 bindings[(b+k+level)%bindings.length],preview);
           }
-          shelfBooks.push(load('decorative_book_set_01',
+          shelfBooks.push(load('book_encyclopedia_set_01',
             {kind:'books',x,z,bottomY},preview,id));
         }
       }
