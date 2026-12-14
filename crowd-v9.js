@@ -101,7 +101,9 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   }
   function track(c,target){
     const key=target.x.toFixed(2)+':'+target.z.toFixed(2);
-    if(c.route.length&&c.goalKey===key)return;
+    // Do not restart an unreachable path every frame: that reset the stuck
+    // timer to zero and left Theo/Clara frozen forever at the same target.
+    if(c.goalKey===key)return;
     const path=nav.path(c.actor.root.position,target,null);
     // An unreachable route must NOT degrade into a direct collision-bound
     // dash at a desk. Empty means that the destination should be skipped.
