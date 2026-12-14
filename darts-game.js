@@ -11,9 +11,9 @@ const canvas=$('aylaDartsCanvas'),ctx=canvas.getContext('2d');
 const sectors=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 let open=false,onClose=null,locale='pt',shots=[],distance=2.37,clock=0,frame=0,anchor={x:0,y:0},aim={x:0,y:0},finished=false;
 const t=()=>({
- pt:{title:'DARDOS · 5 ARREMESSOS',distance:'DISTÂNCIA',reset:'NOVA PARTIDA',throw:'ARREMESSAR',ready:'Mova o mouse ou toque no alvo para posicionar a mira. Respire com a oscilação e arremesse.',end:'Partida encerrada · total: ',points:'PONTOS'},
- en:{title:'DARTS · 5 THROWS',distance:'DISTANCE',reset:'NEW GAME',throw:'THROW',ready:'Move the mouse or tap the board to aim. Time each throw with the breathing motion.',end:'Game complete · total: ',points:'POINTS'},
- es:{title:'DARDOS · 5 LANZAMIENTOS',distance:'DISTANCIA',reset:'NUEVA PARTIDA',throw:'LANZAR',ready:'Mueve el cursor o toca el blanco para apuntar. Ajusta el lanzamiento a la respiración.',end:'Partida terminada · total: ',points:'PUNTOS'}
+ pt:{title:'DARDOS · 5 ARREMESSOS',distance:'DISTÂNCIA',reset:'NOVA PARTIDA',throw:'ARREMESSAR',ready:'Mova o mouse ou toque no alvo para posicionar a mira. Respire com a oscilação e arremesse.',end:'Partida encerrada · total: ',points:'PONTOS',options:['2,37 m · padrão','3,5 m · intermediária','5 m · difícil'],board:'Alvo de dardos com mira oscilante',close:'Fechar'},
+ en:{title:'DARTS · 5 THROWS',distance:'DISTANCE',reset:'NEW GAME',throw:'THROW',ready:'Move the mouse or tap the board to aim. Time each throw with the breathing motion.',end:'Game complete · total: ',points:'POINTS',options:['2.37 m · standard','3.5 m · intermediate','5 m · difficult'],board:'Dartboard with moving breathing aim',close:'Close'},
+ es:{title:'DARDOS · 5 LANZAMIENTOS',distance:'DISTANCIA',reset:'NUEVA PARTIDA',throw:'LANZAR',ready:'Mueve el cursor o toca el blanco para apuntar. Ajusta el lanzamiento a la respiración.',end:'Partida terminada · total: ',points:'PUNTOS',options:['2,37 m · estándar','3,5 m · intermedia','5 m · difícil'],board:'Diana de dardos con mira oscilante',close:'Cerrar'}
 })[locale];
 function score(x,y){
  const radius=Math.hypot(x,y),angle=(Math.atan2(x,-y)+Math.PI*2)%(Math.PI*2);
@@ -99,7 +99,19 @@ $('aylaDartsDistance').addEventListener('change',reset);
 $('aylaDartsClose').addEventListener('click',()=>window.AYLADarts.close());
 window.addEventListener('keydown',e=>{if(!open)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();window.AYLADarts.close();}if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();throwDart();}},true);
 window.AYLADarts={
- open(lang,callback){locale=['pt','en','es'].includes(lang)?lang:'pt';open=true;onClose=callback;shell.classList.remove('hidden');$('aylaDartsTitle').textContent=t().title;$('aylaDartsDistanceLabel').textContent=t().distance;$('aylaDartsReset').textContent=t().reset;$('aylaDartsThrow').textContent=t().throw;reset();if(!frame)frame=requestAnimationFrame(loop);},
+ setLanguage(lang){
+   if(['pt','en','es'].includes(lang))locale=lang;
+   const d=t();
+   $('aylaDartsTitle').textContent=d.title;
+   $('aylaDartsDistanceLabel').textContent=d.distance;
+   $('aylaDartsReset').textContent=d.reset;
+   $('aylaDartsThrow').textContent=d.throw;
+   $('aylaDartsClose').setAttribute('aria-label',d.close);
+   canvas.setAttribute('aria-label',d.board);
+   [...$('aylaDartsDistance').options].forEach((option,i)=>{option.textContent=d.options[i]||option.textContent;});
+   if(open)update();
+ },
+ open(lang,callback){open=true;onClose=callback;shell.classList.remove('hidden');this.setLanguage(lang);reset();if(!frame)frame=requestAnimationFrame(loop);},
  close(notify=true){open=false;shell.classList.add('hidden');if(frame){cancelAnimationFrame(frame);frame=0;}const fn=onClose;onClose=null;if(notify)fn?.();},
  isOpen:()=>open
 };
