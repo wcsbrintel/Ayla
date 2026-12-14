@@ -1,0 +1,38 @@
+name: Bundle chess.js legal-move engine
+on:
+  push:
+    paths:
+      - '.github/workflows/bundle-chess-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Fetch pinned chess.js ESM and validate exports
+        run: |
+          set -euo pipefail
+          mkdir -p assets/vendor
+          curl -fL --retry 3 --max-time 60 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js' -o assets/vendor/chess.js
+          test "$(wc -c < assets/vendor/chess.js)" -gt 20000
+          grep -q 'Chess' assets/vendor/chess.js
+          echo 'chess.js 1.4.0 MIT licensed, source https://github.com/jhlywa/chess.js' > assets/vendor/chess-LICENSE.txt
+      - name: Commit chess.js engine
+        run: |
+          set -euo pipefail
+          git config user.name 'AYLA asset bot'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/vendor/chess.js assets/vendor/chess-LICENSE.txt
+          if ! git diff --cached --quiet; then
+            git commit -m 'Bundle pinned legal chess rules engine for AYLA'
+            for attempt in 1 2 3 4; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 4
+            done
+            exit 1
+          fi
