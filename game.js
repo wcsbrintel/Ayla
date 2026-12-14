@@ -136,7 +136,7 @@
   function show(id){screens.forEach((s)=>$(s).classList.toggle('hidden',s!==id));}
   function hide(id){$(id).classList.add('hidden');}
   function enterPanel(id){activePanel=id;$('renderCanvas').classList.add('panel-active');$(id).classList.remove('hidden');$('hintBox').classList.add('hidden');}
-  function closePanels(){window.AYLAChess?.close(false);window.AYLADarts?.close(false);restoreReportCamera();if(activePanel==='restrictedScreen')window.AYLARestricted?.close();if(activePanel==='wallScreen')window.AYLAWall?.unfocus();if(activePanel==='arcadeHubScreen')window.AYLAArcade?.close();if(activePanel==='pecManScreen')window.AYLAPecMan?.close();if(activePanel==='winstonOfficeScreen')window.AYLAWinstonOffice?.close();clearTimeout(cinematicTimer);demoTimers.forEach(clearTimeout);demoTimers=[];demoActive=false;cinematicPending=false;cinematicMode='idle';seatTarget=null;seatInProgress=false;seatApproachStarted=false;seatFinished=false;seatQueued=false;navigation?.cancelSeat?.();if(ayla?.setSeated)ayla.setSeated(false);$('cinematicCue').classList.add('hidden');$('renderCanvas').classList.remove('panel-active');gameplayPanels.forEach(hide);activePanel=null;patrolPaused=false;if(winston?.setTalking)winston.setTalking(false);if(winston?.setDialogue)winston.setDialogue(false);if(ayla?.setSeated)ayla.setSeated(false);if(ayla?.setCinematic)ayla.setCinematic('idle');if(ayla?.setInteraction)ayla.setInteraction('idle');updateHint();}
+  function closePanels(){displayCameraPose=null;window.AYLAChess?.close(false);window.AYLADarts?.close(false);restoreReportCamera();if(activePanel==='restrictedScreen')window.AYLARestricted?.close();if(activePanel==='wallScreen')window.AYLAWall?.unfocus();if(activePanel==='arcadeHubScreen')window.AYLAArcade?.close();if(activePanel==='pecManScreen')window.AYLAPecMan?.close();if(activePanel==='winstonOfficeScreen')window.AYLAWinstonOffice?.close();clearTimeout(cinematicTimer);demoTimers.forEach(clearTimeout);demoTimers=[];demoActive=false;cinematicPending=false;cinematicMode='idle';seatTarget=null;seatInProgress=false;seatApproachStarted=false;seatFinished=false;seatQueued=false;navigation?.cancelSeat?.();if(ayla?.setSeated)ayla.setSeated(false);$('cinematicCue').classList.add('hidden');$('renderCanvas').classList.remove('panel-active');gameplayPanels.forEach(hide);activePanel=null;patrolPaused=false;if(winston?.setTalking)winston.setTalking(false);if(winston?.setDialogue)winston.setDialogue(false);if(ayla?.setSeated)ayla.setSeated(false);if(ayla?.setCinematic)ayla.setCinematic('idle');if(ayla?.setInteraction)ayla.setInteraction('idle');updateHint();}
   function visible(id){return !$(id).classList.contains('hidden');}
   function notify(message){clearTimeout(toastTimeout);$('toast').textContent=message;$('toast').classList.remove('hidden');toastTimeout=setTimeout(()=>hide('toast'),2800);}
   function save(){missions?.save(activeMission,{mentorMet,mapSeen,boardSeen,done,sources:[...sourcesReviewed]});}
@@ -272,7 +272,7 @@
     notify(navigationText().resetDone);
   }
 
-  function localize(){document.documentElement.lang=lang;localizeNavigation();updateAccountIndicator();renderRank();if(visible('aftermathScreen'))renderAftermath();if(visible('promotionScreen'))renderPromotion();if($('missionMenuButton'))$('missionMenuButton').textContent=mi('missions');window.AYLAPecMan?.setLanguage(lang);window.AYLAArcade?.setLanguage(lang);document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t);});$('loadingLabel').textContent=t('beginLabel');$('nextIntroLabel').textContent=t('enter');$('hintTitle').textContent=t('hint');$('hintSub').textContent=t('hintSub');$('langButton').innerHTML=lang.toUpperCase()+' <span>⌄</span>';document.querySelectorAll('[data-language],[data-lang]').forEach(el=>{el.classList.toggle('selected',(el.dataset.language||el.dataset.lang)===lang);});if(visible('introScreen'))renderIntro();if(visible('dialogScreen'))renderDialog();if(visible('terminalScreen'))renderSources();if(visible('mapScreen'))renderMap();if(visible('boardScreen'))renderBoard();if(visible('reportScreen'))renderReport();if(visible('finalScreen'))showMissionComplete();updateHud();updateHint();}
+  function localize(){document.documentElement.lang=lang;localizeNavigation();updateAccountIndicator();renderRank();if(visible('aftermathScreen'))renderAftermath();if(visible('promotionScreen'))renderPromotion();if($('missionMenuButton'))$('missionMenuButton').textContent=mi('missions');window.AYLAPecMan?.setLanguage(lang);window.AYLAArcade?.setLanguage(lang);window.AYLAChess?.setLanguage?.(lang);window.AYLADarts?.setLanguage?.(lang);document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t);});$('loadingLabel').textContent=t('beginLabel');$('nextIntroLabel').textContent=t('enter');$('hintTitle').textContent=t('hint');$('hintSub').textContent=t('hintSub');$('langButton').innerHTML=lang.toUpperCase()+' <span>⌄</span>';document.querySelectorAll('[data-language],[data-lang]').forEach(el=>{el.classList.toggle('selected',(el.dataset.language||el.dataset.lang)===lang);});if(visible('introScreen'))renderIntro();if(visible('dialogScreen'))renderDialog();if(visible('terminalScreen'))renderSources();if(visible('mapScreen'))renderMap();if(visible('boardScreen'))renderBoard();if(visible('reportScreen'))renderReport();if(visible('finalScreen'))showMissionComplete();updateHud();updateHint();}
   function setLanguage(s){if(!ui[s])return;lang=s;window.AYLARestricted?.setLanguage(s);window.AYLAWall?.setLanguage(s);try{localStorage.setItem('ayla-language',s)}catch(e){}localize();hide('langDrop');if(visible('missionSelectScreen'))renderMissionArchive();}
   function renderIntro(){
     const story=introNarrative[lang]||introNarrative.en;
@@ -383,6 +383,23 @@
 
   // Dossier camera is presentation-only. Never modify Ayla's yaw, position,
   // locomotion state or rig: her original walking and turning belong to navigation.
+  // Camera for the two north-wall screens. Sample Ayla's location once on
+  // interaction so the view stays BEHIND her, at shoulder height and below
+  // the architectural ceiling beams. Do not climb to an overhead orbit.
+  let displayCameraPose=null;
+  function chooseDisplayCameraPose(id){
+    if(!ayla)return null;
+    const panelX=id==='map'?2.4:-5.9;
+    const look={x:panelX,y:2.78,z:8.70};
+    const player=ayla.root.position;
+    // Third-person camera 3 m south of Ayla, below every ceiling rib.
+    const behind={x:Math.max(-10.3,Math.min(10.3,player.x)),
+      y:3.40,z:Math.max(-7.5,Math.min(4.0,player.z-3.0))};
+    const dx=behind.x-look.x,dy=behind.y-look.y,dz=behind.z-look.z;
+    const radius=Math.min(10.2,Math.max(4.8,Math.hypot(dx,dy,dz)));
+    const beta=Math.max(1.34,Math.min(1.48,Math.acos(Math.max(-1,Math.min(1,dy/radius)))));
+    return {...look,radius,beta,alpha:Math.atan2(dz,dx)};
+  }
   let reportCameraPose=null,reportCameraRestore=null;
   function chooseReportCameraPose(){
     if(!ayla||!camera||!navigation)return null;
@@ -468,6 +485,7 @@
     if(id==='darts'){held={};window.AYLADarts?.open(lang,closePanels);return;}
     if(id==='pecman'){openPecMan();return;}if(id==='winstonOffice'){enterPanel('winstonOfficeScreen');window.AYLAWinstonOffice?.open(lang);return;}
     cinematicPending=true;cinematicMode=id;patrolPaused=(id==='winston');
+    if(id==='map'||id==='board')displayCameraPose=chooseDisplayCameraPose(id);
     if(id==='report')focusReportCamera();
     const cue=$('cinematicCue');
     cue.textContent=(sceneCue[lang]||sceneCue.en)[id];cue.classList.remove('hidden');
@@ -803,7 +821,7 @@
     ayla=window.AYLACharacterFactory.create(B,scene,{name:'Ayla',x:0,z:1.2,isWinston:false,asset:'jungle-explorer-rigged.glb'});
     winston=window.AYLACharacterFactory.create(B,scene,{name:'Winston',x:-5.7,z:-2.3,isWinston:true,asset:'businessman-rigged.glb'});
     winston.root.rotation.y=1.3;
-    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-7.3,z:-5.65},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25},{id:'chess',x:7.45,z:1.70},{id:'darts',x:10.65,z:1.25}];
+    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-7.3,z:-5.65},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25},{id:'chess',x:7.45,z:1.70},{id:'darts',x:10.65,z:1.25}];
     // Patrol stays within the open west corridor, away from desks and workstations.
     const patrol=[[-5.7,-2.3],[-4.0,-1.35],[-2.75,1.05],[-4.7,2.55],[-5.15,3.35],[-7.75,-1.25]];
     let patrolIndex=1,patrolRest=0,patrolRoute=[],patrolStuck=0;
@@ -887,8 +905,9 @@
     const surubim=window.AYLASurubim.create(B,scene,$('surubimSubtitle'));
     const wallTap=B.MeshBuilder.CreatePlane('ayla-wall-interaction',{width:5.44,height:3.83},scene);
     wallTap.position.set(-1.55,2.93,-9.02);
-    wallTap.visibility=.0001;wallTap.isPickable=true;
-    wallTap.metadata={interaction:'wall'};
+    // The ornamental globe has no action in the game: never present an E
+    // prompt or an invisible click target when Ayla passes the wall.
+    wallTap.visibility=.0001;wallTap.isPickable=false;
     window.AYLAWall?.init(B,scene,camera,engine);
     window.AYLAWall?.setLanguage(lang);
     window.AYLAWall?.setAuthorized(approvedSession);
@@ -1185,12 +1204,14 @@
       }
       if(!approvedSession)room.tick(dt);
       // Cinematic focus when engaging a workstation or speaking with Winston.
-      const shots={winston:{x:winston.root.position.x+.1,y:1.8,z:winston.root.position.z,radius:5.15,beta:1.21,alpha:-1.45},terminal:{x:4.65,y:1.55,z:-2.73,radius:5.1,beta:1.20,alpha:-1.0},restricted:{x:5.55,y:1.65,z:4.15,radius:5.0,beta:1.20,alpha:-1.1},map:{x:2.2,y:2.7,z:7.5,radius:6.2,beta:1.12,alpha:-1.9},board:{x:-6,y:2.7,z:7.5,radius:6.25,beta:1.12,alpha:-1.45},report:reportCameraPose||chooseReportCameraPose()};
+      const shots={winston:{x:winston.root.position.x+.1,y:1.8,z:winston.root.position.z,radius:5.15,beta:1.21,alpha:-1.45},terminal:{x:4.65,y:1.55,z:-2.73,radius:5.1,beta:1.20,alpha:-1.0},restricted:{x:5.55,y:1.65,z:4.15,radius:5.0,beta:1.20,alpha:-1.1},report:reportCameraPose||chooseReportCameraPose()};
       const shot=activePanel==='wallScreen'&&approvedSession
         ?{x:-1.55,y:2.95,z:-9.1,radius:6.6,beta:1.43,alpha:1.5708}
         :activePanel==='restrictedScreen'&&approvedSession
         ?{x:.45,y:2.95,z:-9.1,radius:8.5,beta:1.22,alpha:1.27}
-        :(cinematicPending||activePanel)&&shots[cinematicMode];
+        :(cinematicPending||activePanel)
+          &&((cinematicMode==='map'||cinematicMode==='board')
+            ?displayCameraPose:shots[cinematicMode]);
       const target=shot?new B.Vector3(shot.x,shot.y,shot.z):new B.Vector3(ayla.root.position.x,1.46,ayla.root.position.z);
       const k=Math.min(1,dt*(shot?3.0:5.5));
       B.Vector3.LerpToRef(camera.target,target,k,camera.target);
