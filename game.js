@@ -451,7 +451,7 @@
     window.AYLAArcade.open(lang,closePanels);
   }
   function interact(id){
-    if(!playerActive||activePanel||cinematicPending)return;
+    if(!playerActive||activePanel||window.AYLAChess?.isOpen()||window.AYLADarts?.isOpen()||cinematicPending)return;
     if(!['winston','terminal','restricted','wall','map','board','report','pecman','winstonOffice','boombox','chess','darts'].includes(id))return;
     if(approvedSession&&id!=='restricted'&&id!=='wall'&&id!=='pecman'&&id!=='winstonOffice'&&id!=='boombox'&&id!=='chess'&&id!=='darts')return;
     if(id==='wall'){
@@ -1153,7 +1153,7 @@
     scene.onPointerObservable.add((info)=>{if(info.type!==B.PointerEventTypes.POINTERPICK||!playerActive||activePanel)return;const mesh=info.pickInfo&&info.pickInfo.pickedMesh;const id=mesh?.metadata?.interaction;if(id==='surubim')surubim.meow();else if(id)interact(id);});
     engine.runRenderLoop(()=>{
       const dt=Math.min(engine.getDeltaTime()/1000,.06);
-      const allow=playerActive&&!activePanel&&!cinematicPending&&!visible('finalScreen')&&!seatInProgress&&!ayla?.isSeated?.();
+      const allow=playerActive&&!activePanel&&!window.AYLAChess?.isOpen()&&!window.AYLADarts?.isOpen()&&!cinematicPending&&!visible('finalScreen')&&!seatInProgress&&!ayla?.isSeated?.();
       const hx=(held['d']||held['arrowright']?1:0)-(held['a']||held['arrowleft']?1:0);
       const hz=(held['w']||held['arrowup']?1:0)-(held['s']||held['arrowdown']?1:0);
       const moved=navigation.walk(ayla,camera,hx,hz,allow,!!held['shift'],dt,othersFor(ayla));
