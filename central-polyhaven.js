@@ -45,6 +45,15 @@ function install(B,scene){
       const screen=box(spec.id+'-lid',size,.32,.035,0,.22,size*.33,ceramic,r);
       screen.rotation.x=-.15;
       box(spec.id+'-display',size*.83,.225,.006,0,.23,size*.33-.024,dark,r);
+    }else if(spec.type==='chair'){
+      box(spec.id+'-seat',.75,.085,.75,0,.47,0,wood,r);
+      box(spec.id+'-back',.75,.65,.10,0,.82,.33,wood,r);
+      for(const xx of [-.29,.29])for(const zz of [-.29,.29])
+        box(spec.id+'-leg',.075,.46,.075,xx,.24,zz,dark,r);
+    }else if(spec.type==='screen'){
+      box(spec.id+'-surface',spec.w,Math.min(spec.h,2.3),.06,0,Math.min(spec.h,2.3)/2,0,ceramic,r);
+    }else if(spec.type==='sign'){
+      box(spec.id+'-warning',.52,.62,.10,0,.36,0,brass,r);
     }else if(spec.type==='plant'){
       box(spec.id+'-pot',size*.55,size*.48,size*.55,0,size*.24,0,ceramic,r);
       for(let i=0;i<5;i++){
@@ -108,7 +117,7 @@ function install(B,scene){
       meshes.forEach(m=>{m.isPickable=false;m.checkCollisions=false;});
       preview.dispose(false,true);
       state.models[spec.id]='original';state.loaded++;
-      if(spec.onSuccess)spec.onSuccess(root);
+      if(spec.onSuccess)spec.onSuccess(root,c);
       return true;
     }).catch(e=>{
       state.models[spec.id]='fallback';state.failed.push(spec.slug);
@@ -202,7 +211,7 @@ function install(B,scene){
   const zoneOffsets=[
     [[.98,-.40],[1.43,.27],[.60,.43]],
     [[-1.20,.36],[.98,.39],[1.35,-.37]],
-    [[-1.12,-.39],[.14,.43],[1.16,.34]],
+    [[-1.12,-.39],[1.37,.44],[1.16,.34]],
     [[-1.24,.34],[.10,-.39],[1.24,.36]]
   ];
   desks.forEach((d,i)=>props[i].forEach((p,j)=>{
@@ -213,7 +222,7 @@ function install(B,scene){
     const max=p.type==='plant'?.33:.27;
     tasks.push(load({id:'desktop-'+i+'-'+j,slug:p.slug,type:p.type,
       x:propX,y:1.13,z:propZ,max,w:max,h:max*1.25,d:max,
-      scaleFactor:isArmLamp?4:1}));
+      scaleFactor:isArmLamp?3.2:1,yaw:isArmLamp?Math.PI:0}));
     if(p.group==='cigarettes'){
       tasks.push(load({id:'desktop-lighter',slug:'vintage_lighter',type:'metal',
         x:px+.22,y:1.13,z:pz-.24,max:.11}));
@@ -223,12 +232,17 @@ function install(B,scene){
   }));
   const ground=[
     {slug:'metal_stool_03',x:6.45,z:-4.42,max:.56},
-    {slug:'vintage_suitcase',x:-9.95,z:-7.45,max:.71},
-    {slug:'rubber_boots',x:7.48,z:5.1,max:.55,scaleFactor:4},
-    {slug:'rubber_boots',x:9.90,z:5.1,max:.55,scaleFactor:4},
-    {slug:'old_military_crate',x:-7.90,z:6.85,max:.67}
+    {slug:'vintage_suitcase',x:-9.95,z:-7.2,max:.71,scaleFactor:5},
+    {slug:'vintage_suitcase',x:-9.1,z:-6.65,max:.71,scaleFactor:5},
+    // One copy only: the GLB already contains both boots. Previous code
+    // loaded this same model twice, producing the duplicate seen in the game.
+    {slug:'rubber_boots',x:8.2,z:5.15,max:.55,scaleFactor:2},
+    {slug:'old_military_crate',x:-7.90,z:6.85,max:.67,scaleFactor:10}
   ];
   ground.forEach((g,i)=>tasks.push(load({id:'ground-'+i,type:'metal',y:0,...g})));
+  // Crates on the floor can have multiple meshes in a single GLB; no
+  // looping over animated props or duplicate imports is performed.
+
   // Paintings and lights on real walls, not floating in the circulation space.
   const walls=[
     {slug:'dartboard',x:11.49,y:1.85,z:1.25,yaw:-Math.PI/2,w:.73,h:.73,d:.14},
@@ -257,10 +271,40 @@ function install(B,scene){
     type:'stationery',x:p.x,y:1.13,z:p.z,w:p.w,h:p.h,d:p.d,slug:p.slug})));
 
   tasks.push(load({id:'coffee-seating',slug:'outdoor_table_chair_set_01',type:'seating',
-    x:-7.45,y:0,z:1.75,w:2.0,d:1.75,h:.79}));
+    x:-7.45,y:0,z:1.75,w:2.6,d:2.275,h:1.027}));
+  // One lounge chair per workstation. These are non-interactive furniture,
+  // aligned toward the corresponding laptop and kept outside desk footprints.
+  const officeChairs=[
+    {x:4.70,z:-2.05,yaw:Math.PI},
+    {x:-8.0,z:-6.15,yaw:Math.PI},
+    {x:5.4,z:2.60,yaw:Math.PI},
+    {x:-6.0,z:4.05,yaw:Math.PI}
+  ];
+  officeChairs.forEach((p,i)=>tasks.push(load({id:'chair-'+i,
+    slug:'GreenChair_01',type:'chair',x:p.x,y:0,z:p.z,w:.78,h:1.03,d:.88,yaw:p.yaw})));
+  tasks.push(load({id:'projector-screen',slug:'projector_screen',type:'screen',
+    x:8.83,y:0,z:-7.18,w:1.45,h:2.35,d:.75,yaw:-Math.PI/2}));
+  tasks.push(load({id:'wet-floor-sign',slug:'WetFloorSign_01',type:'sign',
+    x:8.55,y:0,z:6.91,w:.58,h:.76,d:.54}));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
   tasks.push(load({id:'coffee-cart',slug:'CoffeeCart_01',type:'cart',
-    x:-10.15,y:0,z:1.6,w:2.30,h:2.8,d:1.44}));
+    x:-10.15,y:0,z:1.6,w:2.30,h:2.8,d:1.44,
+    onSuccess:(root,container)=>{
+      // The coffee-cart asset includes a hanging power lead which falls across
+      // the walkway. Suppress its dangling plug/cable and place the connection
+      // against the nearest wall instead.
+      for(const mesh of container.meshes){
+        if(/(?:power.?cord|power.?plug|electric.?plug|cable|wire|socket)/i.test(mesh.name||''))
+          mesh.setEnabled(false);
+      }
+    }}));
+  const coffeeOutlet=box('coffee-wall-outlet',.045,.19,.18,-11.54,.70,1.6,ceramic);
+  const outletFace=box('coffee-outlet-face',.012,.135,.125,-11.505,.70,1.6,dark);
+  const cordPath=[new B.Vector3(-10.90,.87,1.6),new B.Vector3(-11.23,.83,1.6),
+                  new B.Vector3(-11.49,.70,1.6)];
+  const cord=B.MeshBuilder.CreateTube('central-coffee-wall-cord',
+    {path:cordPath,radius:.012,tessellation:8},scene);
+  cord.material=dark;cord.isPickable=false;
   tasks.push(load({id:'sofa',slug:'sofa_02',type:'sofa',
     x:-.3,y:0,z:7.4,w:2.3,h:1.12,d:1.0,yaw:Math.PI}));
   tasks.push(load({id:'plant-corner-west',slug:'potted_plant_01',type:'plant',
@@ -269,7 +313,10 @@ function install(B,scene){
     x:9.75,y:0,z:7.45,w:.86,h:1.55,d:.86,max:1.1}));
   obstacles.push(
     {x:-10.15,z:1.6,w:2.30,d:1.44,tag:'central-coffee-cart'},
-    {x:-7.45,z:1.75,w:2.0,d:1.75,tag:'central-coffee-seating'},
+    {x:-7.45,z:1.75,w:2.6,d:2.275,tag:'central-coffee-seating'},
+    ...officeChairs.map((c,i)=>({x:c.x,z:c.z,w:.78,d:.88,tag:'central-chair-'+i})),
+    {x:8.83,z:-7.18,w:1.45,d:.75,tag:'central-projector-screen'},
+    {x:8.55,z:6.91,w:.58,d:.54,tag:'central-wet-floor-sign'},
     {x:-.3,z:7.4,w:2.3,d:1.05,tag:'central-sofa'},
     {x:-10.6,z:7.7,w:.86,d:.86,tag:'central-plant-west'},
     {x:9.75,z:7.45,w:.86,d:.86,tag:'central-plant-east'}
