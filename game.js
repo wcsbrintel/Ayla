@@ -689,52 +689,58 @@
     // Chairs removed. Workstation interactions are standing-only.
     function terminalSlab(x,y,z,w,h,label){
       const p=bx('dataDisplay',w,h,.06,x,y,z,deep);
-      // Use the same direct image-texture method as the four west-wall dossier
-      // posters. A letterboxed 16:9 plane keeps the artwork undistorted within
-      // the existing OSINT / NETWORK landscape frame.
+      // Same proven Babylon image-material strategy as the four large dossier
+      // posters on the west wall. Keep the picture in FRONT of every monitor
+      // box; a procedural surface must never obscure the uploaded artwork.
       if(label==='OSINT / NETWORK'){
-        const ratio=1672/941; // Original horizontal artwork, never cropped or mirrored.
-        const frameMat=material('osint-network-frame-gold','#7c6542');
-        const matteMat=material('osint-network-matte','#0d1411');
-        bx('osint-network-inner-frame',w-.035,h-.035,.014,x,y,z-.043,frameMat).isPickable=false;
-        bx('osint-network-matte',w-.080,h-.080,.012,x,y,z-.055,matteMat).isPickable=false;
-        const imageWidth=w-.145, imageHeight=Math.min(h-.145,imageWidth/ratio);
-        const plane=B.MeshBuilder.CreatePlane('ayla-osint-network-artwork',{
-          width:imageWidth,height:imageHeight,sideOrientation:B.Mesh.DOUBLESIDE
-        },scene);
-        plane.position.set(x,y,z-.075);
+        p.setEnabled(false);
+        const aspect=1672/941; // The exact uploaded horizontal image dimensions.
+        const trim=material('osint-frame-gold','#796142','#2d2417');
+        const matting=material('osint-frame-mat','#111b17','#080f0d');
+        const outside=bx('osint-frame-border',w,h,.028,x,y,z-.08,trim);
+        outside.isPickable=false;
+        const inner=bx('osint-frame-dark-mat',w-.08,h-.08,.025,x,y,z-.108,matting);
+        inner.isPickable=false;
+        const width=w-.16,height=Math.min(h-.16,width/aspect);
+        const plane=B.MeshBuilder.CreatePlane('ayla-osint-network-landscape-image',
+          {width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);
+        // Exposed room-facing surface. 0.05m in front of all frame geometry
+        // avoids z-fighting and black overlays even in grazing camera angles.
+        plane.position.set(x,y,z-.170);
         plane.isPickable=false;
         plane.alwaysSelectAsActiveMesh=true;
         plane.renderingGroupId=2;
-        const posterMat=new B.StandardMaterial('ayla-osint-network-poster-material',scene);
-        posterMat.backFaceCulling=false;
-        posterMat.twoSidedLighting=true;
-        posterMat.disableLighting=true; // No bright specular glare over dossier details.
-        posterMat.diffuseColor=new B.Color3(1,1,1);
-        posterMat.specularColor=new B.Color3(0,0,0);
-        const backup=new B.DynamicTexture('ayla-osint-network-fallback',
+        const imageMat=new B.StandardMaterial('osint-landscape-image-material',scene);
+        imageMat.backFaceCulling=false;
+        imageMat.twoSidedLighting=true;
+        imageMat.disableLighting=true;
+        imageMat.diffuseColor=B.Color3.White();
+        imageMat.emissiveColor=B.Color3.White();
+        imageMat.specularColor=B.Color3.Black();
+        const backup=new B.DynamicTexture('osint-landscape-fallback',
           {width:1024,height:576},scene,false);
         const c=backup.getContext();
-        c.fillStyle='#0b1b18';c.fillRect(0,0,1024,576);
-        c.strokeStyle='#8c724a';c.lineWidth=14;c.strokeRect(14,14,996,548);
-        c.fillStyle='#e0c694';c.font='bold 65px Georgia';
-        c.textAlign='center';c.fillText('OSINT / NETWORK',512,260);
-        c.font='30px Georgia';c.fillText('INTELLIGENCE ANALYSIS',512,320);
+        c.fillStyle='#15231c';c.fillRect(0,0,1024,576);
+        c.strokeStyle='#9a7c4b';c.lineWidth=16;c.strokeRect(12,12,1000,552);
+        c.fillStyle='#e8d4a7';c.textAlign='center';
+        c.font='bold 62px Georgia';c.fillText('OSINT / NETWORK',512,266);
+        c.font='31px Georgia';c.fillText('INTELLIGENCE ANALYSIS',512,322);
         backup.update(false);
-        posterMat.diffuseTexture=backup;
-        plane.material=posterMat;
-        const url='assets/posters/osint-network.webp?v=20261214';
+        imageMat.diffuseTexture=backup;
+        imageMat.emissiveTexture=backup;
+        plane.material=imageMat;
+        const url='assets/posters/osint-network.webp?v=20261214-2';
         const image=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,
           ()=>{
             if(plane.isDisposed())return;
             image.wrapU=B.Texture.CLAMP_ADDRESSMODE;
             image.wrapV=B.Texture.CLAMP_ADDRESSMODE;
-            // North-facing wall: unlike west wall photographs, U is not reversed.
-            posterMat.diffuseTexture=image;
+            imageMat.diffuseTexture=image;
+            imageMat.emissiveTexture=image;
             backup.dispose();
-            console.info('[AYLA] OSINT / NETWORK original landscape artwork loaded:',url);
+            console.info('[AYLA] OSINT landscape artwork ready',image.getSize());
           },
-          (message,error)=>console.warn('[AYLA] OSINT artwork missing. Upload',url,message,error));
+          (message,error)=>console.error('[AYLA] OSINT artwork failed to load',url,message,error));
         return p;
       }
       const tex=new B.DynamicTexture('datastream-'+label,{width:1024,height:512},scene,true);
