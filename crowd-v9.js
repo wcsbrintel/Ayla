@@ -1,4 +1,4 @@
-/* AYLA 2.2 — Active Clara & Theo: realistic walking, frequent multilingual dialogue.
+/* AYLA 2.4 — Clara & Theo: broad office patrols with occasional multilingual dialogue.
    Safe spawn locations / rendezvous are aligned with the current 3D collision map.
    Conversations remain non-interactive and pause during investigations. */
 (function(){'use strict';
@@ -19,16 +19,19 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
       asset:'man-rigged.glb',role:'male',scale:1.02,
       roam:[
         {x:-3.8,z:-.75},{x:-3.7,z:2.45},
-        {x:-2.65,z:-2.2},{x:-6.1,z:1.7}
+        {x:-2.65,z:-2.2},{x:-6.1,z:1.7},
+        {x:-8.45,z:-1.25},{x:-5.75,z:3.05},
+        {x:-1.6,z:4.55},{x:-1.25,z:-3.95}
       ]
     },
     {
       id:'Clara',male:false,home:{x:6.25,z:-1.1},
       asset:'woman-rigged.glb',role:'female',scale:1.02,
       roam:[
-        {x:2.8,z:2.25},{x:6.35,z:1.2},
-        {x:2.45,z:-1.0},{x:7.4,z:2.4},
-        {x:1.45,z:3.8}
+        {x:2.8,z:2.25},{x:5.3,z:.30},
+        {x:2.45,z:-1.0},{x:8.5,z:3.15},
+        {x:1.45,z:3.8},{x:7.65,z:-1.65},
+        {x:2.75,z:-5.10},{x:.55,z:5.55}
       ]
     }
   ];
@@ -40,7 +43,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   let actors=[],started=false,mode='work',elapsed=0;
   let topic=null,previousTopic='',conversationCount=0,lastMeeting=-1;
   let lineIndex=-1,lineClock=0,lastLanguage='',currentMeeting=null;
-  let firstTalk=false,workUntil=between(9,13),moveAttempts=0;
+  let firstTalk=false,workUntil=between(32,52),moveAttempts=0;
   let paused=false,topicSpeaker='';
 
   // Ambient dialogue must never cover evidence review, Winston's briefing,
@@ -130,7 +133,11 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   function chooseRoam(c){
     const suitable=c.roam.filter((p,i)=>i!==c.roamIndex&&
       Math.hypot(p.x-c.actor.root.position.x,p.z-c.actor.root.position.z)>1.8);
-    const next=suitable.length?suitable[Math.floor(Math.random()*suitable.length)]:c.home;
+    // Skip inaccessible destinations rather than repeatedly stopping at a desk
+    // or following a route that cuts across furniture.
+    const reachable=suitable.filter(p=>!nav.blocked(p.x,p.z,.40,null,null)&&
+      nav.path(c.actor.root.position,p,null).length>0);
+    const next=reachable.length?reachable[Math.floor(Math.random()*reachable.length)]:c.home;
     c.roamIndex=c.roam.indexOf(next);
     c.roamGoal=next;
     clearTravel(c);
@@ -147,7 +154,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
         if(!c.roamGoal)chooseRoam(c);
         if(travel(c,c.roamGoal,dt,now)){
           c.roamGoal=null;
-          c.rest=between(1.0,3.3);
+          c.rest=between(.45,1.5);
           clearTravel(c);
         }
       }
@@ -177,7 +184,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
   }
   function beginMeet(){
     topic=selectTopic();
-    if(!topic){workUntil=between(6,10);elapsed=0;return;}
+    if(!topic){workUntil=between(28,45);elapsed=0;return;}
     pickMeeting();
     bubble.classList.add('hidden');
     switchMode('meet');
@@ -228,7 +235,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
       }else{
         // Do not remain stuck in silent meeting mode indefinitely.
         if(separation<3.5)beginTalk();
-        else{topic=null;switchMode('work');workUntil=between(4,7);}
+        else{topic=null;switchMode('work');workUntil=between(28,48);}
       }
     }
   }
@@ -251,7 +258,7 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
         for(const c of actors){c.actor.setTalking?.(false);c.actor.setDialogue?.(false);}
         switchMode('work');
         for(const c of actors){c.roamGoal=null;c.rest=between(0.6,1.7);}
-        workUntil=between(8,15);
+        workUntil=between(40,72);
       }else showLine(lineIndex);
     }
   }
