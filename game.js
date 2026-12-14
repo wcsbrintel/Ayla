@@ -805,20 +805,31 @@
       if(patrolRest>0){patrolRest-=dt;winston.animate(dt,false,false,now);return;}
       const [tx,tz]=patrol[patrolIndex];
       const goal={x:tx,z:tz};
+      if(navigation.blocked(goal.x,goal.z,.39,null,null)){
+        patrolIndex=(patrolIndex+1)%patrol.length;
+        patrolRoute=[];patrolRest=.12;patrolStuck=0;
+        winston.animate(dt,false,false,now);return;
+      }
       if(!patrolRoute.length)patrolRoute=navigation.path(winston.root.position,goal,null);
       if(!patrolRoute.length){
         patrolIndex=(patrolIndex+1)%patrol.length;
-        patrolRest=.35;
+        patrolRest=.25;patrolStuck=0;
         winston.animate(dt,false,false,now);return;
       }
       const waypoint=patrolRoute[0];
+      const before=Math.hypot(winston.root.position.x-waypoint.x,winston.root.position.z-waypoint.z);
       const moved=navigation.moveNPC(winston,waypoint,dt,othersFor(winston));
-      if(moved.arrived||Math.hypot(winston.root.position.x-waypoint.x,winston.root.position.z-waypoint.z)<.20)patrolRoute.shift();
+      const after=Math.hypot(winston.root.position.x-waypoint.x,winston.root.position.z-waypoint.z);
+      if(moved.arrived||after<.20)patrolRoute.shift();
       if(!patrolRoute.length&&Math.hypot(winston.root.position.x-goal.x,winston.root.position.z-goal.z)<.42){
-        patrolIndex=(patrolIndex+1)%patrol.length;patrolRest=1.0;
+        patrolIndex=(patrolIndex+1)%patrol.length;patrolRest=.75;
       }
-      patrolStuck=moved.moving?0:patrolStuck+dt;
-      if(patrolStuck>1.2){patrolRoute=[];patrolStuck=0;patrolRest=.15;}
+      // Sideways collision avoidance is not forward route progress.
+      patrolStuck=after<before-.0005?0:patrolStuck+dt;
+      if(patrolStuck>1.5){
+        patrolRoute=[];patrolStuck=0;patrolRest=.20;
+        patrolIndex=(patrolIndex+1)%patrol.length;
+      }
       winston.animate(dt,moved.moving,false,now);
     }
     points.forEach((p)=>{const ring=B.MeshBuilder.CreateTorus('interaction_'+p.id,{diameter:1.28,thickness:.08,tessellation:36},scene);ring.position.set(p.x,.22,p.z);ring.rotation.x=Math.PI/2;ring.material=M.green;ring.metadata={interaction:p.id};p.ring=ring;ring.setEnabled(false);
