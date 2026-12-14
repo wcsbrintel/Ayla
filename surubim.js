@@ -4,7 +4,7 @@
 
   function create(B,scene,subtitle){
     const root=new B.TransformNode('Surubim',scene);
-    root.position.set(-8.25,-.052,1.8);
+    root.position.set(-5.2,-.052,.7);
     root.rotation.y=-1.31;
 
     const shadowTexture=new B.DynamicTexture('surubim-shadow-texture',64,scene,true);
@@ -158,13 +158,14 @@
     let approached=false;
     const radius=.28;
     const destinations=[
-      {x:-4.95,z:2.6},{x:.1,z:4.4},{x:7.7,z:1.2},
-      {x:3,z:-1.2},{x:-1.1,z:-4.5},{x:-7.9,z:-5.6},{x:-8.25,z:1.8}
+      {x:-4.0,z:.65},{x:-1.0,z:3.45},{x:3.2,z:2.0},
+      {x:7.7,z:-1.5},{x:2.9,z:-1.15},{x:-2.3,z:-2.65},{x:-7.2,z:.05}
     ];
     let route=[];
     let nextDestination=0;
     let rest=1.2;
     let blockedFor=0;
+    let destinationFailures=0;
 
 
     function walk(dt,navigation,people){
@@ -175,11 +176,20 @@
       if(!route.length){
         const goal=destinations[nextDestination];
         nextDestination=(nextDestination+1)%destinations.length;
-        route=navigation.path(root.position,goal,null);
-        if(!route.length){
-          rest=.9;
+        // Do not keep retrying a target inside furniture. Skip unreachable
+        // stops and allow the cat to choose another clear corridor.
+        if(navigation.blocked(goal.x,goal.z,radius,null,null)){
+          destinationFailures++;
+          rest=.18;
           return 0;
         }
+        route=navigation.path(root.position,goal,null);
+        if(!route.length){
+          destinationFailures++;
+          rest=.25;
+          return 0;
+        }
+        destinationFailures=0;
       }
       const point=route[0];
       const dx=point.x-root.position.x;
@@ -202,7 +212,9 @@
       if(blockedFor>1.1){
         route=[];
         blockedFor=0;
-        rest=.65;
+        destinationFailures++;
+        nextDestination=(nextDestination+1)%destinations.length;
+        rest=.20;
       }
       return motion.distance;
     }
