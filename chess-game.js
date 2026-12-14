@@ -109,7 +109,7 @@ window.AYLAChess={
  $('aylaChessTitle').textContent=text().title;$('aylaChessChoose').hidden=false;
  $('aylaChessChoose').querySelector('p').textContent=text().choose;
  $('aylaChessPlay').hidden=true;shell.classList.remove('hidden');},
- close(){sequence++;busy=false;open=false;shell.classList.add('hidden');const back=window.__aylaChessBack;window.__aylaChessBack=null;back?.();},
+ close(notify=true){sequence++;busy=false;open=false;shell.classList.add('hidden');const back=window.__aylaChessBack;window.__aylaChessBack=null;if(notify)back?.();},
  isOpen:()=>open
 };
 })();
