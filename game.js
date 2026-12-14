@@ -396,7 +396,7 @@
     const behind={x:Math.max(-10.3,Math.min(10.3,player.x)),
       y:3.40,z:Math.max(-7.5,Math.min(4.0,player.z-3.0))};
     const dx=behind.x-look.x,dy=behind.y-look.y,dz=behind.z-look.z;
-    const radius=Math.min(10.2,Math.max(4.8,Math.hypot(dx,dy,dz)));
+    const radius=Math.max(4.8,Math.hypot(dx,dy,dz));
     // Hold an eye-level view (about 3.4 m in this scaled office); never tilt
     // toward the ceiling beams while reading the north-wall panels.
     const beta=Math.max(1.44,Math.min(1.49,Math.acos(Math.max(-1,Math.min(1,dy/radius)))));
@@ -899,7 +899,7 @@
     camera=new OfficeCamera('camera',-Math.PI/2,1.15,5.3,new B.Vector3(0,1.5,1.2),scene);
     camera.attachControl($('renderCanvas'),true);
     camera.minZ=.04;camera.maxZ=100;
-    camera.lowerRadiusLimit=4.8;camera.upperRadiusLimit=15;
+    camera.lowerRadiusLimit=4.8;camera.upperRadiusLimit=19;
     camera.lowerBetaLimit=.47;camera.upperBetaLimit=1.49;
     camera.wheelPrecision=32;camera.panningSensibility=0;
     camera.angularSensibilityX=2200;camera.angularSensibilityY=1900;
