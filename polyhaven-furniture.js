@@ -119,7 +119,35 @@
     ]).then(()=>load('book_encyclopedia_set_01',{
       kind:'books',x:10.72,z:-2.75,bottomY:1.095
     },previewBooks,'encyclopedias'));
-    return {obstacles,loading,state};
+    // Populate both steel shelves with real Poly Haven decorative book groups.
+    // The preview uses colored book spines and is replaced after each GLB loads.
+    const shelfBooks=[];
+    const bookRows=[
+      {z:-6.60,levels:[.14,.61,1.09,1.55],offsets:[-.62,0,.62]},
+      {z:-2.75,levels:[.14,.61,1.09,1.55],offsets:[-.37,.37]}
+    ];
+    for(let shelf=0;shelf<bookRows.length;shelf++){
+      const row=bookRows[shelf];
+      for(let level=0;level<row.levels.length;level++){
+        for(let k=0;k<row.offsets.length;k++){
+          const x=10.59,z=row.z+row.offsets[k],bottomY=row.levels[level]+.045;
+          const id='decorative-books-'+shelf+'-'+level+'-'+k;
+          const preview=new B.TransformNode('ph-preview-'+id,scene);
+          preview.position.set(x,bottomY,z);
+          preview.rotation.y=Math.PI/2;
+          for(let b=0;b<6;b++){
+            const thickness=.052+(b%3)*.007;
+            const height=.27+(b%4)*.013;
+            box(id+'-'+b,thickness,height,.17,(b-2.5)*.058,height/2,0,
+                bindings[(b+k+level)%bindings.length],preview);
+          }
+          shelfBooks.push(load('decorative_book_set_01',
+            {kind:'books',x,z,bottomY},preview,id));
+        }
+      }
+    }
+    const allLoading=Promise.all([loading,...shelfBooks]).then(()=>state);
+    return {obstacles,loading:allLoading,state};
   }
   window.AYLAPolyhavenFurniture={install};
 })();
