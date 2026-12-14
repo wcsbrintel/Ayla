@@ -136,7 +136,7 @@
   function show(id){screens.forEach((s)=>$(s).classList.toggle('hidden',s!==id));}
   function hide(id){$(id).classList.add('hidden');}
   function enterPanel(id){activePanel=id;$('renderCanvas').classList.add('panel-active');$(id).classList.remove('hidden');$('hintBox').classList.add('hidden');}
-  function closePanels(){restoreReportCamera();if(activePanel==='restrictedScreen')window.AYLARestricted?.close();if(activePanel==='wallScreen')window.AYLAWall?.unfocus();if(activePanel==='arcadeHubScreen')window.AYLAArcade?.close();if(activePanel==='pecManScreen')window.AYLAPecMan?.close();if(activePanel==='winstonOfficeScreen')window.AYLAWinstonOffice?.close();clearTimeout(cinematicTimer);demoTimers.forEach(clearTimeout);demoTimers=[];demoActive=false;cinematicPending=false;cinematicMode='idle';seatTarget=null;seatInProgress=false;seatApproachStarted=false;seatFinished=false;seatQueued=false;navigation?.cancelSeat?.();if(ayla?.setSeated)ayla.setSeated(false);$('cinematicCue').classList.add('hidden');$('renderCanvas').classList.remove('panel-active');gameplayPanels.forEach(hide);activePanel=null;patrolPaused=false;if(winston?.setTalking)winston.setTalking(false);if(winston?.setDialogue)winston.setDialogue(false);if(ayla?.setSeated)ayla.setSeated(false);if(ayla?.setCinematic)ayla.setCinematic('idle');if(ayla?.setInteraction)ayla.setInteraction('idle');updateHint();}
+  function closePanels(){window.AYLAChess?.close(false);window.AYLADarts?.close(false);restoreReportCamera();if(activePanel==='restrictedScreen')window.AYLARestricted?.close();if(activePanel==='wallScreen')window.AYLAWall?.unfocus();if(activePanel==='arcadeHubScreen')window.AYLAArcade?.close();if(activePanel==='pecManScreen')window.AYLAPecMan?.close();if(activePanel==='winstonOfficeScreen')window.AYLAWinstonOffice?.close();clearTimeout(cinematicTimer);demoTimers.forEach(clearTimeout);demoTimers=[];demoActive=false;cinematicPending=false;cinematicMode='idle';seatTarget=null;seatInProgress=false;seatApproachStarted=false;seatFinished=false;seatQueued=false;navigation?.cancelSeat?.();if(ayla?.setSeated)ayla.setSeated(false);$('cinematicCue').classList.add('hidden');$('renderCanvas').classList.remove('panel-active');gameplayPanels.forEach(hide);activePanel=null;patrolPaused=false;if(winston?.setTalking)winston.setTalking(false);if(winston?.setDialogue)winston.setDialogue(false);if(ayla?.setSeated)ayla.setSeated(false);if(ayla?.setCinematic)ayla.setCinematic('idle');if(ayla?.setInteraction)ayla.setInteraction('idle');updateHint();}
   function visible(id){return !$(id).classList.contains('hidden');}
   function notify(message){clearTimeout(toastTimeout);$('toast').textContent=message;$('toast').classList.remove('hidden');toastTimeout=setTimeout(()=>hide('toast'),2800);}
   function save(){missions?.save(activeMission,{mentorMet,mapSeen,boardSeen,done,sources:[...sourcesReviewed]});}
@@ -442,7 +442,7 @@
   function showReport(){focusReportCamera();enterPanel('reportScreen');renderReport();}
   function renderReport(){const ready=mentorMet&&mapSeen&&boardSeen&&sourcesReviewed.size===4&&(activeMission!=='AY-005'||missions.load('AY-005').m5Solved)&&(activeMission!=='AY-006'||missions.load('AY-006').m6StoryCaptured)&&(activeMission!=='AY-007'||(missions.load('AY-007').m7Decoded&&missions.load('AY-007').m7RouteChecked&&missions.load('AY-007').m7ZoneChecked));const form=$('reportForm');$('reportFeedback').classList.add('hidden');if(!ready){$('reportQuestions').innerHTML='<div class="question"><p>'+safe(activeMission==='AY-006'&&!missions.load('AY-006').m6StoryCaptured?window.AYLAMissionSix.copy(lang).captureRequired:activeMission==='AY-007'?window.AYLAMissionSeven.copy(lang).locked:t('locked'))+'</p></div>';form.querySelector('[type="submit"]').disabled=true;return;}form.querySelector('[type="submit"]').disabled=false;$('reportQuestions').innerHTML=(activeMission==='AY-006'?window.AYLAMissionSix.storyAttachment(lang):'')+[1,2,3].map((i)=>'<div class="question"><h3>'+safe(t('question'+i))+'</h3>'+t('answers'+i).map((a,j)=>'<label><input type="radio" name="q'+i+'" value="'+j+'"><span>'+safe(a)+'</span></label>').join('')+'</div>').join('');}
   function evaluateReport(e){e.preventDefault();const choices=[1,2,3].map(i=>{const el=document.querySelector('input[name="q'+i+'"]:checked');return el?Number(el.value):-1;});const feedback=$('reportFeedback');feedback.classList.remove('hidden','ok');if(choices.includes(-1)){feedback.textContent=t('incomplete');return;}if((activeMission!=='AY-005'||missions.load('AY-005').m5Solved)&&(activeMission!=='AY-006'||missions.load('AY-006').m6StoryCaptured)&&(activeMission!=='AY-007'||(missions.load('AY-007').m7Decoded&&missions.load('AY-007').m7RouteChecked&&missions.load('AY-007').m7ZoneChecked))&&choices.every((choice,i)=>choice===(missions?.correct(activeMission)||[0,1,2])[i])){done=true;save();feedback.classList.add('ok');feedback.textContent=t('successToast');closePanels();show('finalScreen');showMissionComplete();updateHud();}else{feedback.textContent=t('answerError');}}
-  function updateHint(){const on=playerActive&&!activePanel&&nearby&&(!approvedSession||nearby.id==='restricted'||nearby.id==='wall'||nearby.id==='pecman'||nearby.id==='winstonOffice'||nearby.id==='boombox');const hint=$('hintBox');hint.classList.toggle('hidden',!on);if(on){const name={winston:'Winston',terminal:t('terminal'),restricted:{pt:'Área restrita',en:'Restricted area',es:'Área restringida'}[lang],wall:{pt:'Telão do Observatório',en:'Observatory display',es:'Pantalla del Observatorio'}[lang],map:t('mapTitle'),board:t('boardTitle'),report:t('reportTitle'),pecman:{pt:'FLIPERAMA · 3 JOGOS',en:'ARCADE · 3 GAMES',es:'ARCADE · 3 JUEGOS'}[lang],winstonOffice:{pt:'Escritório de C. Winston',en:"C. Winston's office",es:'Despacho de C. Winston'}[lang],boombox:(window.AYLAAudioV9?.boomboxIsOn()?{pt:'DESLIGAR CHOPIN',en:'TURN OFF CHOPIN',es:'APAGAR CHOPIN'}[lang]:{pt:'LIGAR CHOPIN',en:'TURN ON CHOPIN',es:'ENCENDER CHOPIN'}[lang])}[nearby.id];$('hintTitle').textContent=name;}else $('hintTitle').textContent=t('hint');}
+  function updateHint(){const on=playerActive&&!activePanel&&nearby&&(!approvedSession||nearby.id==='restricted'||nearby.id==='wall'||nearby.id==='pecman'||nearby.id==='winstonOffice'||nearby.id==='boombox'||nearby.id==='chess'||nearby.id==='darts');const hint=$('hintBox');hint.classList.toggle('hidden',!on);if(on){const name={winston:'Winston',terminal:t('terminal'),restricted:{pt:'Área restrita',en:'Restricted area',es:'Área restringida'}[lang],wall:{pt:'Telão do Observatório',en:'Observatory display',es:'Pantalla del Observatorio'}[lang],map:t('mapTitle'),board:t('boardTitle'),report:t('reportTitle'),pecman:{pt:'FLIPERAMA · 3 JOGOS',en:'ARCADE · 3 GAMES',es:'ARCADE · 3 JUEGOS'}[lang],chess:{pt:'JOGAR XADREZ',en:'PLAY CHESS',es:'JUGAR AJEDREZ'}[lang],darts:{pt:'JOGAR DARDOS',en:'PLAY DARTS',es:'JUGAR DARDOS'}[lang],winstonOffice:{pt:'Escritório de C. Winston',en:"C. Winston's office",es:'Despacho de C. Winston'}[lang],boombox:(window.AYLAAudioV9?.boomboxIsOn()?{pt:'DESLIGAR CHOPIN',en:'TURN OFF CHOPIN',es:'APAGAR CHOPIN'}[lang]:{pt:'LIGAR CHOPIN',en:'TURN ON CHOPIN',es:'ENCENDER CHOPIN'}[lang])}[nearby.id];$('hintTitle').textContent=name;}else $('hintTitle').textContent=t('hint');}
   function openPecMan(){
     if(!playerActive||activePanel||cinematicPending||!window.AYLAArcade)return;
     held={};
@@ -452,8 +452,8 @@
   }
   function interact(id){
     if(!playerActive||activePanel||cinematicPending)return;
-    if(!['winston','terminal','restricted','wall','map','board','report','pecman','winstonOffice','boombox'].includes(id))return;
-    if(approvedSession&&id!=='restricted'&&id!=='wall'&&id!=='pecman'&&id!=='winstonOffice'&&id!=='boombox')return;
+    if(!['winston','terminal','restricted','wall','map','board','report','pecman','winstonOffice','boombox','chess','darts'].includes(id))return;
+    if(approvedSession&&id!=='restricted'&&id!=='wall'&&id!=='pecman'&&id!=='winstonOffice'&&id!=='boombox'&&id!=='chess'&&id!=='darts')return;
     if(id==='wall'){
       if(!approvedSession)return;
       cinematicMode='wall';activePanel='wallScreen';
@@ -464,6 +464,8 @@
     }
     if(id==='restricted'){cinematicMode='restricted';showRestricted();return;}
     if(id==='boombox'){window.AYLAAudioV9?.toggleBoombox();updateHint();return;}
+    if(id==='chess'){held={};window.AYLAChess?.open(lang,closePanels);return;}
+    if(id==='darts'){held={};window.AYLADarts?.open(lang,closePanels);return;}
     if(id==='pecman'){openPecMan();return;}if(id==='winstonOffice'){enterPanel('winstonOfficeScreen');window.AYLAWinstonOffice?.open(lang);return;}
     cinematicPending=true;cinematicMode=id;patrolPaused=(id==='winston');
     if(id==='report')focusReportCamera();
@@ -795,7 +797,7 @@
     ayla=window.AYLACharacterFactory.create(B,scene,{name:'Ayla',x:0,z:1.2,isWinston:false,asset:'jungle-explorer-rigged.glb'});
     winston=window.AYLACharacterFactory.create(B,scene,{name:'Winston',x:-5.7,z:-2.3,isWinston:true,asset:'businessman-rigged.glb'});
     winston.root.rotation.y=1.3;
-    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-7.3,z:-5.65},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25}];
+    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-7.3,z:-5.65},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25},{id:'chess',x:7.45,z:1.70},{id:'darts',x:10.65,z:1.25}];
     // Patrol stays within the open west corridor, away from desks and workstations.
     const patrol=[[-5.7,-2.3],[-4.0,-1.35],[-2.75,1.05],[-4.7,2.55],[-5.15,3.35],[-7.75,-1.25]];
     let patrolIndex=1,patrolRest=0,patrolRoute=[],patrolStuck=0;
@@ -1031,10 +1033,9 @@
         if(importedRoot)importedRoot.dispose();
       }
     })();
-    // Christmas tree: original CC0 Grab3D model, with a local low-cost evergreen
-    // stand-in until the selected GLB loads. Position in the south-wall bay
-    // between the -7.2 and -3.6 piers, beside the dossier desk.
-    const treeX=-5.4,treeZ=-8.16,treeHeight=1.92*2.5;
+    // Christmas tree: opposite side of the Central, in the southeast corner
+    // near the entrance to Winston's office. Preserve scale and obstacle.
+    const treeX=9.40,treeZ=-7.85,treeHeight=1.92*2.5;
     const treeRoot=new B.TransformNode('ayla-christmas-tree',scene);
     treeRoot.position.set(treeX,-.053,treeZ);
     // Preserve the original tree's footprint center while enlarging by five.
@@ -1187,7 +1188,7 @@
       if(!shot&&cinematicMode==='idle'){camera.radius+=((closeCamera?5.3:9.8)-camera.radius)*Math.min(1,dt*2.4);camera.beta+=(1.15-camera.beta)*Math.min(1,dt*1.8);}
       const winstonMarker=interactables.find(p=>p.id==='winston');
       if(winstonMarker){winstonMarker.x=winston.root.position.x;winstonMarker.z=winston.root.position.z;winstonMarker.ring.position.x=winstonMarker.x;winstonMarker.ring.position.z=winstonMarker.z;if(winstonMarker.proxy){winstonMarker.proxy.position.x=winstonMarker.x;winstonMarker.proxy.position.z=winstonMarker.z;}if(winstonBeacon){winstonBeacon.pillar.position.x=winstonMarker.x;winstonBeacon.pillar.position.z=winstonMarker.z;winstonBeacon.bulb.position.x=winstonMarker.x;winstonBeacon.bulb.position.z=winstonMarker.z;winstonBeacon.plane.position.x=winstonMarker.x;winstonBeacon.plane.position.z=winstonMarker.z;}}
-      winston.root.position.y=0;interactables.forEach((p,i)=>{p.ring.position.y=.22+Math.sin(performance.now()*.003+i)*.06;const k=1+.07*Math.sin(performance.now()*.003+i);p.ring.scaling.set(k,k,k);});let next=null,best=3.2;interactables.forEach(p=>{if(approvedSession&&p.id!=='restricted'&&p.id!=='wall'&&p.id!=='pecman'&&p.id!=='winstonOffice')return;const d=Math.hypot(ayla.root.position.x-p.x,ayla.root.position.z-p.z);if(d<best){best=d;next=p;}});if(next!==nearby){nearby=next;updateHint();}
+      winston.root.position.y=0;interactables.forEach((p,i)=>{p.ring.position.y=.22+Math.sin(performance.now()*.003+i)*.06;const k=1+.07*Math.sin(performance.now()*.003+i);p.ring.scaling.set(k,k,k);});let next=null,best=3.2;interactables.forEach(p=>{if(approvedSession&&p.id!=='restricted'&&p.id!=='wall'&&p.id!=='pecman'&&p.id!=='winstonOffice'&&p.id!=='chess'&&p.id!=='darts'&&p.id!=='boombox')return;const d=Math.hypot(ayla.root.position.x-p.x,ayla.root.position.z-p.z);if(d<best){best=d;next=p;}});if(next!==nearby){nearby=next;updateHint();}
       const wallButton=$('aylaWallButton');if(wallButton)wallButton.classList.toggle('hidden',!(approvedSession&&next?.id==='wall'&&!activePanel));
       scene.render();
       window.AYLAWall?.update();
