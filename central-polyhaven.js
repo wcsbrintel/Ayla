@@ -323,7 +323,7 @@ function install(B,scene){
     x:8.55,y:0,z:6.91,w:.58,h:.76,d:.54}));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
   tasks.push(load({id:'coffee-cart',slug:'CoffeeCart_01',type:'cart',
-    x:-10.15,y:0,z:1.6,w:2.30,h:2.8,d:1.44,
+    x:-10.65,y:0,z:1.6,w:2.30,h:2.8,d:1.44,yaw:Math.PI/2,
     onSuccess:(root,container)=>{
       // The coffee-cart asset includes a hanging power lead which falls across
       // the walkway. Suppress its dangling plug/cable and place the connection
@@ -335,7 +335,7 @@ function install(B,scene){
     }}));
   const coffeeOutlet=box('coffee-wall-outlet',.045,.19,.18,-11.54,.70,1.6,ceramic);
   const outletFace=box('coffee-outlet-face',.012,.135,.125,-11.505,.70,1.6,dark);
-  const cordPath=[new B.Vector3(-10.90,.87,1.6),new B.Vector3(-11.23,.83,1.6),
+  const cordPath=[new B.Vector3(-11.30,.87,1.6),new B.Vector3(-11.42,.83,1.6),
                   new B.Vector3(-11.49,.70,1.6)];
   const cord=B.MeshBuilder.CreateTube('central-coffee-wall-cord',
     {path:cordPath,radius:.012,tessellation:8},scene);
@@ -347,7 +347,7 @@ function install(B,scene){
   tasks.push(load({id:'plant-corner-east',slug:'potted_plant_01',type:'plant',
     x:9.75,y:0,z:7.45,w:.86,h:1.55,d:.86,max:1.1}));
   obstacles.push(
-    {x:-10.15,z:1.6,w:2.30,d:1.44,tag:'central-coffee-cart'},
+    {x:-10.65,z:1.6,w:1.44,d:2.30,tag:'central-coffee-cart'},
     {x:-7.45,z:1.75,w:2.6,d:2.275,tag:'central-coffee-seating'},
     {x:7.45,z:1.70,w:1.2,d:1.06,tag:'central-chess-table'},
     ...officeChairs.map((c,i)=>({x:c.x,z:c.z,w:.78,d:.88,tag:'central-chair-'+i})),
