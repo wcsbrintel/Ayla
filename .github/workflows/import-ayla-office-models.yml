@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json,pathlib,urllib.request,urllib.parse,time
-          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','decorative_book_set_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
+          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
           root=pathlib.Path('/tmp/ayla-office-ph')
           def fetch(url):
               for attempt in range(4):
@@ -84,7 +84,7 @@ jobs:
           done
           python3 - <<'PY'
           import json,pathlib,struct
-          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','decorative_book_set_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
+          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
           for name in names:
               p=pathlib.Path('assets/props/polyhaven')/(name+'.glb')
               data=p.read_bytes()
