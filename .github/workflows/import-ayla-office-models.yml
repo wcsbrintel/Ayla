@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json,pathlib,urllib.request,urllib.parse,time
-          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01')
+          targets=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','decorative_book_set_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
           root=pathlib.Path('/tmp/ayla-office-ph')
           def fetch(url):
               for attempt in range(4):
@@ -38,6 +38,9 @@ jobs:
                       print('Retry',attempt,url,str(exc),flush=True)
                       time.sleep(3*(attempt+1))
           for name in targets:
+              if (pathlib.Path('assets/props/polyhaven')/(name+'.glb')).exists():
+                  print('Existing model, skip download:',name,flush=True)
+                  continue
               files=json.loads(fetch('https://api.polyhaven.com/files/'+name))
               versions=files['gltf']
               resolution=next((k for k in ('1k','2k','512','4k') if k in versions),next(iter(versions)))
@@ -81,7 +84,7 @@ jobs:
           done
           python3 - <<'PY'
           import json,pathlib,struct
-          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01')
+          names=('outdoor_table_chair_set_01','large_castle_door','magnifying_glass_01','stationery_supplies','office_notepads','binder_notebook','clipboard','GreenChair_01','projector_screen','WetFloorSign_01','decorative_book_set_01','caged_hanging_light','fire_alarm','round_spectacles','chess_set','chinese_tea_table','plastic_thermos','hamburger_buns','boombox')
           for name in names:
               p=pathlib.Path('assets/props/polyhaven')/(name+'.glb')
               data=p.read_bytes()
@@ -99,7 +102,7 @@ jobs:
           git config user.email 'actions@users.noreply.github.com'
           git add assets/props/polyhaven/*.glb
           if ! git diff --cached --quiet; then
-            git commit -m 'Bundle ten CC0 Poly Haven office and stationery models'
+            git commit -m 'Bundle Poly Haven office props for AYLA 2026 December scene'
             for attempt in 1 2 3 4; do
               git pull --rebase origin main
               if git push origin HEAD:main; then exit 0; fi
