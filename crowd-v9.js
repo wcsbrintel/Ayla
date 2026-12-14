@@ -19,8 +19,8 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
       asset:'man-rigged.glb',role:'male',scale:1.02,
       roam:[
         {x:-3.8,z:-.75},{x:-3.7,z:2.45},
-        {x:-2.65,z:-2.2},{x:-6.1,z:1.7},
-        {x:-8.45,z:-1.25},{x:-5.75,z:3.05},
+        {x:-2.65,z:-2.2},{x:-5.1,z:1.7},
+        {x:-8.45,z:-1.25},{x:-4.5,z:3.0},
         {x:-1.6,z:4.55},{x:-1.25,z:-3.95}
       ]
     },
