@@ -180,6 +180,12 @@ function setLanguage(lang){
  if(words[lang])locale=lang;
  const t=words[locale];
  for(const [id,key] of Object.entries({fetrisBack:'back',fetrisScoreLabel:'score',fetrisBestLabel:'best',fetrisLevelLabel:'level',fetrisLinesLabel:'lines',fetrisNextLabel:'next',fetrisHow:'controls',fetrisRestart:'restart',fetrisProgress:'progress'}))$(id).textContent=t[key];
+
+ const directions={pt:{left:'ESQUERDA',right:'DIREITA',turn:'GIRAR',down:'DESCER',drop:'SOLTAR',board:'Tabuleiro FETRIS com blocos em queda',preview:'Próxima peça FETRIS'},en:{left:'LEFT',right:'RIGHT',turn:'ROTATE',down:'DOWN',drop:'DROP',board:'FETRIS falling-block board',preview:'Next FETRIS piece'},es:{left:'IZQUIERDA',right:'DERECHA',turn:'GIRAR',down:'BAJAR',drop:'SOLTAR',board:'Tablero FETRIS de piezas que caen',preview:'Próxima pieza de FETRIS'}};
+ const accessible=directions[locale];
+ screen.querySelectorAll('[data-fetris]').forEach(b=>b.setAttribute('aria-label',accessible[b.dataset.fetris]||b.dataset.fetris));
+ $('fetrisCanvas').setAttribute('aria-label',accessible.board);
+ $('fetrisNext').setAttribute('aria-label',accessible.preview);
  showCurtain();
 }
 $('fetrisBack').addEventListener('click',()=>{if(onBack)onBack();else closeGame();});
