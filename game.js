@@ -957,12 +957,12 @@
     // Christmas tree: original CC0 Grab3D model, with a local low-cost evergreen
     // stand-in until the selected GLB loads. Position in the south-wall bay
     // between the -7.2 and -3.6 piers, beside the dossier desk.
-    const treeX=-5.4,treeZ=-8.16,treeHeight=1.92*5;
+    const treeX=-5.4,treeZ=-8.16,treeHeight=1.92*2.5;
     const treeRoot=new B.TransformNode('ayla-christmas-tree',scene);
     treeRoot.position.set(treeX,-.053,treeZ);
     // Preserve the original tree's footprint center while enlarging by five.
     // Both the local stand-in and the original GLB receive this scale.
-    treeRoot.scaling.setAll(5);
+    treeRoot.scaling.setAll(2.5);
     const temporaryTree=new B.TransformNode('christmas-tree-local-preview',scene);
     temporaryTree.parent=treeRoot;
     const treeMaterials=[];
@@ -1039,7 +1039,7 @@
           for(const m of meshes){m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;min=B.Vector3.Minimize(min,b.minimumWorld);max=B.Vector3.Maximize(max,b.maximumWorld);m.isPickable=false;}
           const height=max.y-min.y;
           if(!Number.isFinite(height)||height<=0)throw Error('Invalid Christmas tree bounds');
-          const scale=(treeHeight/5)/height;
+          const scale=(treeHeight/2.5)/height;
           importedRoot.scaling.setAll(scale);
           importedRoot.position.set(-(min.x+max.x)*scale/2,-min.y*scale,-(min.z+max.z)*scale/2);
           importedRoot.parent=treeRoot;
