@@ -7,7 +7,7 @@
 const BASE='assets/props/polyhaven/';
 const desks=[
   {x:4.7,z:-3.3,w:3.5,d:1.7,id:'terminal'},
-  {x:-8,z:-7.55,w:3.8,d:1.9,id:'report'},
+  {x:-7.3,z:-5.65,w:3.8,d:1.9,id:'report'},
   {x:5.4,z:4,w:3.4,d:1.8,id:'evidence'},
   {x:-6,z:5.3,w:3.5,d:1.7,id:'archive'}
 ];
@@ -193,7 +193,7 @@ function install(B,scene){
   // Other laptops remain decorative; the visual laptop and pick target are
   // explicitly linked to the same interaction on the evidence desk.
   const laptops=[
-    {x:4.05,z:-3.40,id:'osint'}, {x:-8.2,z:-7.62,id:'report'},
+    {x:4.05,z:-3.40,id:'osint'}, {x:-7.5,z:-5.72,id:'report'},
     {x:5.55,z:4.08,id:'evidence'}, {x:-5.7,z:5.35,id:'archive'}
   ];
   laptops.forEach(p=>tasks.push(load({id:'laptop-'+p.id,slug:'classic_laptop',type:'laptop',
@@ -235,10 +235,10 @@ function install(B,scene){
   }));
   const ground=[
     // One suitcase only; size is half of the previous fivefold model.
-    {slug:'vintage_suitcase',x:-9.72,z:-7.05,max:.71,scaleFactor:2.5},
+    {slug:'vintage_suitcase',x:-9.55,z:-3.55,max:.71,scaleFactor:2.5},
     // One copy only: the GLB already contains both boots. Previous code
     // loaded this same model twice, producing the duplicate seen in the game.
-    {slug:'rubber_boots',x:8.2,z:5.15,max:.55,scaleFactor:2},
+    {slug:'rubber_boots',x:8.05,z:7.60,max:.55,scaleFactor:2},
     {slug:'old_military_crate',x:-7.90,z:6.85,max:.67,scaleFactor:3}
   ];
   ground.forEach((g,i)=>tasks.push(load({id:'ground-'+i,type:'metal',y:0,...g})));
@@ -259,13 +259,13 @@ function install(B,scene){
   // Hide the superseded procedural clock to avoid a duplicate on the wall.
   scene.getMeshByName('v9-antique-clock')?.setEnabled(false);
   // Reading tools on two separate workstations; laid horizontally on the desk.
-  for(const [i,x,z] of [[0,-7.05,-7.38],[1,6.45,4.36]])
+  for(const [i,x,z] of [[0,-6.35,-5.48],[1,6.45,4.36]])
     tasks.push(load({id:'magnifier-'+i,slug:'magnifying_glass_01',type:'metal',x,y:1.13,z,w:.33,h:.095,d:.35,yaw:Math.PI/6}));
   // Four original Poly Haven stationery assets, each anchored on a different
   // desk to avoid collisions and unnecessary duplication.
   const stationery=[
     {slug:'stationery_supplies',x:4.65,z:-2.93,w:.35,h:.28,d:.35},
-    {slug:'clipboard',x:-8.92,z:-7.30,w:.39,h:.045,d:.48},
+    {slug:'clipboard',x:-8.22,z:-5.40,w:.39,h:.045,d:.48},
     {slug:'office_notepads',x:4.65,z:4.44,w:.42,h:.07,d:.32},
     {slug:'binder_notebook',x:-6.66,z:5.60,w:.38,h:.085,d:.42}
   ];
@@ -313,8 +313,8 @@ function install(B,scene){
   // aligned toward the corresponding laptop and kept outside desk footprints.
   const officeChairs=[
     {x:4.70,z:-1.95,yaw:Math.PI},
-    {x:-8.0,z:-6.15,yaw:Math.PI},
-    {x:5.4,z:5.55,yaw:Math.PI},
+    {x:-7.3,z:-4.25,yaw:Math.PI},
+    {x:5.4,z:2.40,yaw:Math.PI},
     {x:-6.0,z:3.95,yaw:Math.PI}
   ];
   officeChairs.forEach((p,i)=>tasks.push(load({id:'chair-'+i,
