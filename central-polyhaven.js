@@ -278,7 +278,7 @@ function install(B,scene){
   tasks.push(load({id:'cafe-thermos',slug:'plastic_thermos',type:'metal',
     x:-7.71,y:.84,z:1.72,w:.15,h:.33,d:.15}));
   tasks.push(load({id:'cafe-buns',slug:'hamburger_buns',type:'metal',
-    x:-7.20,y:.84,z:1.74,w:.29,h:.12,d:.26}));
+    x:-7.20,y:.84,z:1.74,w:.58,h:.24,d:.52}));
   // Archive desk, clear of its laptop and larger sculptures.
   tasks.push(load({id:'round-spectacles',slug:'round_spectacles',type:'stationery',
     x:-6.30,y:1.13,z:5.10,w:.20,h:.035,d:.13}));
@@ -297,9 +297,31 @@ function install(B,scene){
     x:7.45,y:0,z:1.70,w:1.2,h:.55,d:1.06}));
   tasks.push(load({id:'chess-board',slug:'chess_set',type:'stationery',
     x:7.45,y:.55,z:1.70,w:.46,h:.12,d:.46}));
-  for(const [i,x,z] of [[0,6.65,1.70],[1,8.25,1.70],[2,7.45,2.48]]){
-    const cushion=box('chess-floor-cushion-'+i,.53,.13,.53,x,.07,z,cloth);
-    cushion.rotation.y=i*.29;
+  // Two authentic floor pillow sets, one on each side of the low chess table.
+  // Each has a separate original GLB import; the western cushions retain
+  // their original upholstery, while the eastern pair use fabric_pattern_07.
+  const textile=new B.PBRMaterial('central-chess-fabric-pattern-07',scene);
+  textile.albedoColor=B.Color3.FromHexString('#e7dfd3');
+  textile.roughness=.95; textile.metallic=0;
+  const textileTexture=new B.Texture('assets/textures/polyhaven/fabric_pattern_07_diffuse.jpg',
+    scene,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,
+    ()=>console.info('[AYLA] Fabric pattern 07 on east chess pillows'),
+    ()=>{textile.albedoTexture=null;console.warn('[AYLA] Fabric pattern 07 unavailable; pillow fallback color retained');});
+  textileTexture.uScale=1.0;textileTexture.vScale=1.0;
+  textile.albedoTexture=textileTexture;
+  for(const [i,x,z] of [[0,6.48,1.70],[1,8.42,1.70]]){
+    tasks.push(load({id:'chess-throw-pillows-'+i,slug:'throw_pillows_01',
+      type:'cushion',x,y:0,z,w:.66,h:.25,d:.57,
+      yaw:i===0?Math.PI/2:-Math.PI/2,
+      onSuccess:(root,container)=>{
+        if(i!==1)return;
+        // Use a clone so only the eastern cushion set changes fabric.
+        for(const mesh of container.meshes){
+          if(mesh.getTotalVertices?.()>0){
+            mesh.material=textile;
+          }
+        }
+      }}));
   }
   // Eight ceiling pendants, separated from the structure and scaled to people.
   for(const [i,x,z] of [
@@ -313,12 +335,12 @@ function install(B,scene){
   // aligned toward the corresponding laptop and kept outside desk footprints.
   const officeChairs=[
     {x:4.70,z:-1.95,yaw:Math.PI},
-    {x:-7.3,z:-4.25,yaw:Math.PI},
+    {x:-7.3,z:-7.05,yaw:Math.PI},
     {x:5.4,z:2.40,yaw:Math.PI},
-    {x:-6.0,z:3.95,yaw:Math.PI}
+    {x:-6.0,z:6.75,yaw:Math.PI}
   ];
   officeChairs.forEach((p,i)=>tasks.push(load({id:'chair-'+i,
-    slug:'GreenChair_01',type:'chair',x:p.x,y:0,z:p.z,w:.78,h:1.03,d:.88,yaw:p.yaw})));
+    slug:i===1?'mid_century_lounge_chair':'GreenChair_01',type:'chair',x:p.x,y:0,z:p.z,w:.78,h:1.03,d:.88,yaw:p.yaw})));
   tasks.push(load({id:'wet-floor-sign',slug:'WetFloorSign_01',type:'sign',
     x:8.55,y:0,z:6.91,w:.58,h:.76,d:.54}));
   // Corner furnishing: near east-west corners, away from the entrance and existing desks.
