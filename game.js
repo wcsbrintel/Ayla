@@ -181,7 +181,7 @@
     if(!missions.aftermath().unlocked){openMissionArchive();return;}
     if(activePanel)closePanels();
     setPlayerActive(false);
-    for(const id of ['missionMenuButton','missionHud','hintBox','mobileControls','compass','topbar','aylaRank'])$(id)?.classList.add('hidden');
+    for(const id of ['missionMenuButton','missionHud','hintBox','mobileControls','topbar','aylaRank'])$(id)?.classList.add('hidden');
     show('aftermathScreen');renderAftermath();
   }
 
@@ -206,7 +206,7 @@
     if(activePanel)closePanels();
     aftermathDebrief=false;
     setPlayerActive(false);
-    for(const id of ['missionMenuButton','missionHud','hintBox','mobileControls','compass','topbar'])$(id)?.classList.add('hidden');
+    for(const id of ['missionMenuButton','missionHud','hintBox','mobileControls','topbar'])$(id)?.classList.add('hidden');
     show('missionSelectScreen');renderMissionArchive();
   }
   function selectMission(id,replay=false){
@@ -249,7 +249,7 @@
     aftermathDebrief=false;
     setPlayerActive(false);
     held={};
-    for(const id of ['topbar','missionHud','hintBox','mobileControls','compass','aylaRank'])$(id)?.classList.add('hidden');
+    for(const id of ['topbar','missionHud','hintBox','mobileControls','aylaRank'])$(id)?.classList.add('hidden');
     $('toast').classList.add('hidden');
     $('langDrop').classList.add('hidden');
     intro(); // Read-only replay; saved mission state and promotion remain intact.
@@ -266,7 +266,7 @@
     held={};
     setPlayerActive(false);
     if(ayla)ayla.root.position.set(0,0,1.2);
-    for(const id of ['topbar','missionHud','hintBox','mobileControls','compass','aylaRank'])$(id)?.classList.add('hidden');
+    for(const id of ['topbar','missionHud','hintBox','mobileControls','aylaRank'])$(id)?.classList.add('hidden');
     localize();
     openMissionArchive();
     notify(navigationText().resetDone);
@@ -292,7 +292,7 @@
     playerActive=active;
     window.AYLAAudioV9?.setInOffice(active);
   }
-  function launch(){missions?.markIntro();show('');screens.forEach(hide);$('topbar').classList.remove('hidden');$('missionHud').classList.toggle('hidden',approvedSession);$('compass').classList.remove('hidden');$('mobileControls').classList.remove('hidden');setPlayerActive(true);updateHud();syncAccess();if(engine)engine.resize();}
+  function launch(){missions?.markIntro();show('');screens.forEach(hide);$('topbar').classList.remove('hidden');$('missionHud').classList.toggle('hidden',approvedSession);$('mobileControls').classList.remove('hidden');setPlayerActive(true);updateHud();syncAccess();if(engine)engine.resize();}
   function progress(){return (mentorMet?1:0)+(sourcesReviewed.size===4?1:0)+(mapSeen?1:0)+(boardSeen?1:0);}
   function updateHud(){const p=progress();if($('missionHud')){$('missionHud').querySelector('[data-t="missionTitle"]').textContent=t('missionTitle');$('missionHud').querySelector('[data-t="missionSubtitle"]').textContent=t('missionSubtitle');}$('progressFill').style.width=(25*p)+'%';$('progressText').textContent=p+' / 4';let objective='objectiveWinston';if(done)objective='objectiveComplete';else if(!mentorMet)objective='objectiveWinston';else if(sourcesReviewed.size!==4)objective='objectiveTerminal';else if(!mapSeen)objective='objectiveMap';else if(!boardSeen)objective='objectiveBoard';else objective='objectiveReport';$('objectiveText').textContent=missions.aftermath().pending?postMission.forLang(lang).objective:t(objective);$('resumeButton').classList.toggle('hidden',approvedSession||(p===0&&!done));}
   function markMentor(){mentorMet=true;save();updateHud();}
@@ -442,7 +442,7 @@
   function showReport(){focusReportCamera();enterPanel('reportScreen');renderReport();}
   function renderReport(){const ready=mentorMet&&mapSeen&&boardSeen&&sourcesReviewed.size===4&&(activeMission!=='AY-005'||missions.load('AY-005').m5Solved)&&(activeMission!=='AY-006'||missions.load('AY-006').m6StoryCaptured)&&(activeMission!=='AY-007'||(missions.load('AY-007').m7Decoded&&missions.load('AY-007').m7RouteChecked&&missions.load('AY-007').m7ZoneChecked));const form=$('reportForm');$('reportFeedback').classList.add('hidden');if(!ready){$('reportQuestions').innerHTML='<div class="question"><p>'+safe(activeMission==='AY-006'&&!missions.load('AY-006').m6StoryCaptured?window.AYLAMissionSix.copy(lang).captureRequired:activeMission==='AY-007'?window.AYLAMissionSeven.copy(lang).locked:t('locked'))+'</p></div>';form.querySelector('[type="submit"]').disabled=true;return;}form.querySelector('[type="submit"]').disabled=false;$('reportQuestions').innerHTML=(activeMission==='AY-006'?window.AYLAMissionSix.storyAttachment(lang):'')+[1,2,3].map((i)=>'<div class="question"><h3>'+safe(t('question'+i))+'</h3>'+t('answers'+i).map((a,j)=>'<label><input type="radio" name="q'+i+'" value="'+j+'"><span>'+safe(a)+'</span></label>').join('')+'</div>').join('');}
   function evaluateReport(e){e.preventDefault();const choices=[1,2,3].map(i=>{const el=document.querySelector('input[name="q'+i+'"]:checked');return el?Number(el.value):-1;});const feedback=$('reportFeedback');feedback.classList.remove('hidden','ok');if(choices.includes(-1)){feedback.textContent=t('incomplete');return;}if((activeMission!=='AY-005'||missions.load('AY-005').m5Solved)&&(activeMission!=='AY-006'||missions.load('AY-006').m6StoryCaptured)&&(activeMission!=='AY-007'||(missions.load('AY-007').m7Decoded&&missions.load('AY-007').m7RouteChecked&&missions.load('AY-007').m7ZoneChecked))&&choices.every((choice,i)=>choice===(missions?.correct(activeMission)||[0,1,2])[i])){done=true;save();feedback.classList.add('ok');feedback.textContent=t('successToast');closePanels();show('finalScreen');showMissionComplete();updateHud();}else{feedback.textContent=t('answerError');}}
-  function updateHint(){const on=playerActive&&!activePanel&&nearby&&(!approvedSession||nearby.id==='restricted'||nearby.id==='wall'||nearby.id==='pecman'||nearby.id==='winstonOffice');const hint=$('hintBox');hint.classList.toggle('hidden',!on);if(on){const name={winston:'Winston',terminal:t('terminal'),restricted:{pt:'Área restrita',en:'Restricted area',es:'Área restringida'}[lang],wall:{pt:'Telão do Observatório',en:'Observatory display',es:'Pantalla del Observatorio'}[lang],map:t('mapTitle'),board:t('boardTitle'),report:t('reportTitle'),pecman:{pt:'FLIPERAMA · 3 JOGOS',en:'ARCADE · 3 GAMES',es:'ARCADE · 3 JUEGOS'}[lang],winstonOffice:{pt:'Escritório de C. Winston',en:"C. Winston's office",es:'Despacho de C. Winston'}[lang]}[nearby.id];$('hintTitle').textContent=name;}else $('hintTitle').textContent=t('hint');}
+  function updateHint(){const on=playerActive&&!activePanel&&nearby&&(!approvedSession||nearby.id==='restricted'||nearby.id==='wall'||nearby.id==='pecman'||nearby.id==='winstonOffice');const hint=$('hintBox');hint.classList.toggle('hidden',!on);if(on){const name={winston:'Winston',terminal:t('terminal'),restricted:{pt:'Área restrita',en:'Restricted area',es:'Área restringida'}[lang],wall:{pt:'Telão do Observatório',en:'Observatory display',es:'Pantalla del Observatorio'}[lang],map:t('mapTitle'),board:t('boardTitle'),report:t('reportTitle'),pecman:{pt:'FLIPERAMA · 3 JOGOS',en:'ARCADE · 3 GAMES',es:'ARCADE · 3 JUEGOS'}[lang],winstonOffice:{pt:'Escritório de C. Winston',en:"C. Winston's office",es:'Despacho de C. Winston'}[lang],boombox:{pt:'Rádio · Chopin',en:'Boombox · Chopin',es:'Radio · Chopin'}[lang]}[nearby.id];$('hintTitle').textContent=name;}else $('hintTitle').textContent=t('hint');}
   function openPecMan(){
     if(!playerActive||activePanel||cinematicPending||!window.AYLAArcade)return;
     held={};
@@ -452,8 +452,8 @@
   }
   function interact(id){
     if(!playerActive||activePanel||cinematicPending)return;
-    if(!['winston','terminal','restricted','wall','map','board','report','pecman','winstonOffice'].includes(id))return;
-    if(approvedSession&&id!=='restricted'&&id!=='wall'&&id!=='pecman'&&id!=='winstonOffice')return;
+    if(!['winston','terminal','restricted','wall','map','board','report','pecman','winstonOffice','boombox'].includes(id))return;
+    if(approvedSession&&id!=='restricted'&&id!=='wall'&&id!=='pecman'&&id!=='winstonOffice'&&id!=='boombox')return;
     if(id==='wall'){
       if(!approvedSession)return;
       cinematicMode='wall';activePanel='wallScreen';
@@ -463,6 +463,7 @@
       return;
     }
     if(id==='restricted'){cinematicMode='restricted';showRestricted();return;}
+    if(id==='boombox'){window.AYLAAudioV9?.toggleBoombox();updateHint();return;}
     if(id==='pecman'){openPecMan();return;}if(id==='winstonOffice'){enterPanel('winstonOfficeScreen');window.AYLAWinstonOffice?.open(lang);return;}
     cinematicPending=true;cinematicMode=id;patrolPaused=(id==='winston');
     if(id==='report')focusReportCamera();
@@ -740,7 +741,7 @@
     ayla=window.AYLACharacterFactory.create(B,scene,{name:'Ayla',x:0,z:1.2,isWinston:false,asset:'jungle-explorer-rigged.glb'});
     winston=window.AYLACharacterFactory.create(B,scene,{name:'Winston',x:-5.7,z:-2.3,isWinston:true,asset:'businessman-rigged.glb'});
     winston.root.rotation.y=1.3;
-    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-8.0,z:-7.55},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52}];
+    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-8.0,z:-7.55},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25}];
     // Patrol stays within the open west corridor, away from desks and workstations.
     const patrol=[[-5.7,-2.3],[-7.6,-2.3],[-8.6,-.6],[-7.4,1.0],[-5.8,.7]];
     let patrolIndex=1,patrolRest=0;
