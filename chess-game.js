@@ -11,9 +11,9 @@ const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'
 const value={p:100,n:320,b:330,r:500,q:900,k:20000};
 let chess=null,selected=null,opponent='',locale='pt',open=false,busy=false,sequence=0,history=[];
 const dictionary={
- pt:{title:'XADREZ',choose:'Escolha seu adversário.',turn:'Sua vez · peças brancas',ai:' está pensando…',win:'Xeque-mate · você venceu!',loss:'Xeque-mate · ',lostSuffix:' venceu.',draw:'Empate.',check:'Xeque! ',start:'Nova partida',against:'Contra '},
- en:{title:'CHESS',choose:'Choose an opponent.',turn:'Your move · white pieces',ai:' is thinking…',win:'Checkmate · you win!',loss:'Checkmate · ',lostSuffix:' wins.',draw:'Draw.',check:'Check! ',start:'New game',against:'Against '},
- es:{title:'AJEDREZ',choose:'Elige rival.',turn:'Tu turno · blancas',ai:' está pensando…',win:'Jaque mate · ¡ganaste!',loss:'Jaque mate · ',lostSuffix:' ganó.',draw:'Tablas.',check:'¡Jaque! ',start:'Nueva partida',against:'Contra '}
+ pt:{title:'XADREZ',choose:'Escolha seu adversário.',play:'JOGAR CONTRA ',turn:'Sua vez · peças brancas',ai:' está pensando…',win:'Xeque-mate · você venceu!',loss:'Xeque-mate · ',lostSuffix:' venceu.',draw:'Empate.',check:'Xeque! ',start:'NOVA PARTIDA',against:'Contra ',error:'Não foi possível carregar o motor de xadrez. Atualize a página.',board:'Tabuleiro de xadrez',close:'Fechar',white:'brancas',black:'pretas'},
+ en:{title:'CHESS',choose:'Choose an opponent.',play:'PLAY AGAINST ',turn:'Your move · white pieces',ai:' is thinking…',win:'Checkmate · you win!',loss:'Checkmate · ',lostSuffix:' wins.',draw:'Draw.',check:'Check! ',start:'NEW GAME',against:'Against ',error:'Could not load the chess engine. Refresh the page.',board:'Chess board',close:'Close',white:'white',black:'black'},
+ es:{title:'AJEDREZ',choose:'Elige rival.',play:'JUGAR CONTRA ',turn:'Tu turno · blancas',ai:' está pensando…',win:'Jaque mate · ¡ganaste!',loss:'Jaque mate · ',lostSuffix:' ganó.',draw:'Tablas.',check:'¡Jaque! ',start:'NUEVA PARTIDA',against:'Contra ',error:'No se pudo cargar el motor de ajedrez. Actualiza la página.',board:'Tablero de ajedrez',close:'Cerrar',white:'blancas',black:'negras'}
 };
 const text=()=>dictionary[locale]||dictionary.pt;
 function evaluate(){
@@ -61,7 +61,7 @@ function render(){
    const button=document.createElement('button');button.type='button';button.className='ayla-chess-square '+((file+rank)%2?'light':'dark');
    if(sq===selected)button.classList.add('selected');if(possibilities.has(sq))button.classList.add('legal');
    button.dataset.square=sq;button.textContent=p?glyph[p.color+p.type]:'';
-   button.setAttribute('aria-label',sq+(p?' '+p.color+p.type:''));button.disabled=busy||chess.isGameOver();
+   button.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?t.white:t.black)+' '+p.type:''));button.disabled=busy||chess.isGameOver();
    grid.appendChild(button);
  }
  let status=chess.turn()==='w'?t.turn:opponent+t.ai;
@@ -82,7 +82,7 @@ async function start(name){
    if(!open)return;
    chess=new window.__AYLAChessCtor();render();window.AYLAArcadeSounds?.play('start');
  }catch(e){
-   $('aylaChessStatus').textContent='Não foi possível carregar o motor de xadrez. Atualize a página.';
+   $('aylaChessStatus').textContent=text().error;
    console.error('[AYLA chess engine]',e);
  }
 }
@@ -105,10 +105,25 @@ $('aylaChessRestart').addEventListener('click',()=>start(opponent));
 $('aylaChessClose').addEventListener('click',()=>window.AYLAChess.close());
 window.addEventListener('keydown',e=>{if(open&&e.key==='Escape'){e.stopImmediatePropagation();window.AYLAChess.close();}},true);
 window.AYLAChess={
- open(lang,onClose){locale=dictionary[lang]?lang:'pt';open=true;sequence++;window.__aylaChessBack=onClose;
- $('aylaChessTitle').textContent=text().title;$('aylaChessChoose').hidden=false;
- $('aylaChessChoose').querySelector('p').textContent=text().choose;
- $('aylaChessPlay').hidden=true;shell.classList.remove('hidden');},
+ setLanguage(lang){
+   if(dictionary[lang])locale=lang;
+   const t=text();
+   $('aylaChessTitle').textContent=t.title;
+   $('aylaChessChoose').querySelector('p').textContent=t.choose;
+   shell.querySelectorAll('[data-chess-opponent]').forEach(button=>{
+     button.textContent=t.play+button.dataset.chessOpponent;
+   });
+   $('aylaChessRestart').textContent=t.start;
+   $('aylaChessBoard').setAttribute('aria-label',t.board);
+   $('aylaChessClose').setAttribute('aria-label',t.close);
+   if(open&&chess)render();
+ },
+ open(lang,onClose){
+   open=true;sequence++;chess=null;window.__aylaChessBack=onClose;
+   $('aylaChessChoose').hidden=false;$('aylaChessPlay').hidden=true;
+   shell.classList.remove('hidden');
+   this.setLanguage(lang);
+ },
  close(notify=true){sequence++;busy=false;open=false;shell.classList.add('hidden');const back=window.__aylaChessBack;window.__aylaChessBack=null;if(notify)back?.();},
  isOpen:()=>open
 };
