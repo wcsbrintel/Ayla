@@ -694,17 +694,21 @@
       // Same proven Babylon image-material strategy as the four large dossier
       // posters on the west wall. Keep the picture in FRONT of every monitor
       // box; a procedural surface must never obscure the uploaded artwork.
-      if(label==='OSINT / NETWORK'){
+      if(label==='OSINT / NETWORK'||label==='GEOINT / ROUTES'){
         p.setEnabled(false);
-        const aspect=1672/941; // The exact uploaded horizontal image dimensions.
-        const trim=material('osint-frame-gold','#796142','#2d2417');
-        const matting=material('osint-frame-mat','#111b17','#080f0d');
-        const outside=bx('osint-frame-border',w,h,.028,x,y,z-.08,trim);
+        const isGeoint=label==='GEOINT / ROUTES';
+        const artworkId=isGeoint?'geoint-routes':'osint-network';
+        const aspect=1672/941; // Both uploaded landscape artworks are 1672x941.
+        const trim=material(artworkId+'-frame-gold','#796142','#2d2417');
+        const matting=material(artworkId+'-frame-mat','#111b17','#080f0d');
+        const outside=bx(artworkId+'-frame-border',w,h,.028,x,y,z-.08,trim);
         outside.isPickable=false;
-        const inner=bx('osint-frame-dark-mat',w-.08,h-.08,.025,x,y,z-.108,matting);
+        const inner=bx(artworkId+'-frame-dark-mat',w-.08,h-.08,.025,x,y,z-.108,matting);
         inner.isPickable=false;
-        const width=w-.16,height=Math.min(h-.16,width/aspect);
-        const plane=B.MeshBuilder.CreatePlane('ayla-osint-network-landscape-image',
+        // Fit INSIDE the existing frame; preserve the image's exact aspect
+        // ratio, including for the slightly wider GEOINT / ROUTES frame.
+        const width=Math.min(w-.16,(h-.16)*aspect),height=width/aspect;
+        const plane=B.MeshBuilder.CreatePlane('ayla-'+artworkId+'-landscape-image',
           {width,height,sideOrientation:B.Mesh.DOUBLESIDE},scene);
         // Exposed room-facing surface. 0.05m in front of all frame geometry
         // avoids z-fighting and black overlays even in grazing camera angles.
@@ -712,26 +716,28 @@
         plane.isPickable=false;
         plane.alwaysSelectAsActiveMesh=true;
         plane.renderingGroupId=2;
-        const imageMat=new B.StandardMaterial('osint-landscape-image-material',scene);
+        const imageMat=new B.StandardMaterial(artworkId+'-landscape-image-material',scene);
         imageMat.backFaceCulling=false;
         imageMat.twoSidedLighting=true;
         imageMat.disableLighting=true;
         imageMat.diffuseColor=B.Color3.White();
         imageMat.emissiveColor=B.Color3.White();
         imageMat.specularColor=B.Color3.Black();
-        const backup=new B.DynamicTexture('osint-landscape-fallback',
+        const backup=new B.DynamicTexture(artworkId+'-landscape-fallback',
           {width:1024,height:576},scene,false);
         const c=backup.getContext();
         c.fillStyle='#15231c';c.fillRect(0,0,1024,576);
         c.strokeStyle='#9a7c4b';c.lineWidth=16;c.strokeRect(12,12,1000,552);
         c.fillStyle='#e8d4a7';c.textAlign='center';
-        c.font='bold 62px Georgia';c.fillText('OSINT / NETWORK',512,266);
-        c.font='31px Georgia';c.fillText('INTELLIGENCE ANALYSIS',512,322);
+        c.font='bold 62px Georgia';c.fillText(label,512,266);
+        c.font='31px Georgia';c.fillText(isGeoint?'GEOSPATIAL ROUTE ANALYSIS':'INTELLIGENCE ANALYSIS',512,322);
         backup.update(false);
         imageMat.diffuseTexture=backup;
         imageMat.emissiveTexture=backup;
         plane.material=imageMat;
-        const url='assets/posters/osint-network.webp?v=20261214-2';
+        const url=isGeoint
+          ?'assets/posters/geoint-routes.png?v=20261214-1'
+          :'assets/posters/osint-network.webp?v=20261214-2';
         const image=new B.Texture(url,scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,
           ()=>{
             if(plane.isDisposed())return;
@@ -740,9 +746,9 @@
             imageMat.diffuseTexture=image;
             imageMat.emissiveTexture=image;
             backup.dispose();
-            console.info('[AYLA] OSINT landscape artwork ready',image.getSize());
+            console.info('[AYLA] '+label+' landscape artwork ready',image.getSize());
           },
-          (message,error)=>console.error('[AYLA] OSINT artwork failed to load',url,message,error));
+          (message,error)=>console.error('[AYLA] '+label+' artwork failed to load',url,message,error));
         return p;
       }
       const tex=new B.DynamicTexture('datastream-'+label,{width:1024,height:512},scene,true);
