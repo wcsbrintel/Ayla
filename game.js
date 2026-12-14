@@ -650,7 +650,7 @@
     restrictedDisplay.metadata={};
     restrictedDisplay.setEnabled(false);
 
-    const reportDesk=desk(-8.0,-7.55,3.8,1.9);bx('paperReport',.86,.025,1.2,-.35,1.14,-.04,M.paper,reportDesk);bx('fileBand',.87,.035,.12,-.35,1.18,.18,M.green,reportDesk);
+    const reportDesk=desk(-7.3,-5.65,3.8,1.9);bx('paperReport',.86,.025,1.2,-.35,1.14,-.04,M.paper,reportDesk);bx('fileBand',.87,.035,.12,-.35,1.18,.18,M.green,reportDesk);
     const fileDesk=desk(5.4,4.0,3.4,1.8);for(let i=0;i<4;i++)bx('documents',.75,.03,.95,-1+i*.52,1.13,i*.12-.28,M.paper,fileDesk);bx('evidenceBox',.95,.6,.73,.85,1.41,-.03,M.frame,fileDesk);
     const boardDesk=desk(-6,5.3,3.5,1.7);bx('folders',1,.13,.74,0,1.17,0,M.paper,boardDesk);
     bx('mapDisplay',4.7,2.7,.15,2.5,3.15,9.25,M.screen);for(let i=0;i<5;i++)bx('mapLine',.045,.17+i*.09,.018,.6+i*.75,2.7+Math.sin(i)*.3,9.16,M.green);ball('mapPoint',.11,1.0,3.2,9.11,M.green);ball('mapPoint',.11,3.5,3.6,9.11,M.paper);
@@ -741,18 +741,30 @@
     ayla=window.AYLACharacterFactory.create(B,scene,{name:'Ayla',x:0,z:1.2,isWinston:false,asset:'jungle-explorer-rigged.glb'});
     winston=window.AYLACharacterFactory.create(B,scene,{name:'Winston',x:-5.7,z:-2.3,isWinston:true,asset:'businessman-rigged.glb'});
     winston.root.rotation.y=1.3;
-    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-8.0,z:-7.55},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25}];
+    const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-7.3,z:-5.65},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25}];
     // Patrol stays within the open west corridor, away from desks and workstations.
-    const patrol=[[-5.7,-2.3],[-7.6,-2.3],[-8.6,-.6],[-7.4,1.0],[-5.8,.7]];
-    let patrolIndex=1,patrolRest=0;
+    const patrol=[[-5.7,-2.3],[-4.0,-1.35],[-2.75,1.05],[-4.7,2.55],[-6.75,2.65],[-7.75,-1.25]];
+    let patrolIndex=1,patrolRest=0,patrolRoute=[],patrolStuck=0;
     function animateWinston(dt,now){
       const pause=patrolPaused||activePanel==='dialogScreen'||(cinematicMode==='winston'&&!demoActive)||!playerActive;
       if(pause){winston.animate(dt,false,false,now);return;}
       if(patrolRest>0){patrolRest-=dt;winston.animate(dt,false,false,now);return;}
       const [tx,tz]=patrol[patrolIndex];
-      const moved=navigation.moveNPC(winston,{x:tx,z:tz},dt,othersFor(winston));
-      if(moved.arrived){patrolIndex=(patrolIndex+1)%patrol.length;patrolRest=1.0;}
-      else if(!moved.moving)patrolRest=.3;
+      const goal={x:tx,z:tz};
+      if(!patrolRoute.length)patrolRoute=navigation.path(winston.root.position,goal,null);
+      if(!patrolRoute.length){
+        patrolIndex=(patrolIndex+1)%patrol.length;
+        patrolRest=.35;
+        winston.animate(dt,false,false,now);return;
+      }
+      const waypoint=patrolRoute[0];
+      const moved=navigation.moveNPC(winston,waypoint,dt,othersFor(winston));
+      if(moved.arrived||Math.hypot(winston.root.position.x-waypoint.x,winston.root.position.z-waypoint.z)<.20)patrolRoute.shift();
+      if(!patrolRoute.length&&Math.hypot(winston.root.position.x-goal.x,winston.root.position.z-goal.z)<.42){
+        patrolIndex=(patrolIndex+1)%patrol.length;patrolRest=1.0;
+      }
+      patrolStuck=moved.moving?0:patrolStuck+dt;
+      if(patrolStuck>1.2){patrolRoute=[];patrolStuck=0;patrolRest=.15;}
       winston.animate(dt,moved.moving,false,now);
     }
     points.forEach((p)=>{const ring=B.MeshBuilder.CreateTorus('interaction_'+p.id,{diameter:1.28,thickness:.08,tessellation:36},scene);ring.position.set(p.x,.22,p.z);ring.rotation.x=Math.PI/2;ring.material=M.green;ring.metadata={interaction:p.id};p.ring=ring;ring.setEnabled(false);
