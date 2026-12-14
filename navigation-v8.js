@@ -9,7 +9,7 @@
  function create(extra){
    const colliders=[
      {x:4.7,z:-3.3,w:3.55,d:1.75,tag:'desk-osint'},
-     {x:-8.0,z:-7.55,w:3.85,d:1.95,tag:'desk-report'},
+     {x:-7.3,z:-5.65,w:3.85,d:1.95,tag:'desk-report'},
      {x:5.4,z:4.0,w:3.45,d:1.85,tag:'desk-files'},
      {x:-6.0,z:5.3,w:3.55,d:1.75,tag:'desk-board'},
      {x:10.7,z:-6.7,w:1.15,d:1.02,tag:'rack-1'},
