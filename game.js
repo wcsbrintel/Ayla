@@ -397,7 +397,9 @@
       y:3.40,z:Math.max(-7.5,Math.min(4.0,player.z-3.0))};
     const dx=behind.x-look.x,dy=behind.y-look.y,dz=behind.z-look.z;
     const radius=Math.min(10.2,Math.max(4.8,Math.hypot(dx,dy,dz)));
-    const beta=Math.max(1.34,Math.min(1.48,Math.acos(Math.max(-1,Math.min(1,dy/radius)))));
+    // Hold an eye-level view (about 3.4 m in this scaled office); never tilt
+    // toward the ceiling beams while reading the north-wall panels.
+    const beta=Math.max(1.44,Math.min(1.49,Math.acos(Math.max(-1,Math.min(1,dy/radius)))));
     return {...look,radius,beta,alpha:Math.atan2(dz,dx)};
   }
   let reportCameraPose=null,reportCameraRestore=null;
