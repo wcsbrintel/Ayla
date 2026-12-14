@@ -275,10 +275,10 @@ function install(B,scene){
   // One lounge chair per workstation. These are non-interactive furniture,
   // aligned toward the corresponding laptop and kept outside desk footprints.
   const officeChairs=[
-    {x:4.70,z:-2.05,yaw:Math.PI},
+    {x:4.70,z:-1.95,yaw:Math.PI},
     {x:-8.0,z:-6.15,yaw:Math.PI},
     {x:5.4,z:2.60,yaw:Math.PI},
-    {x:-6.0,z:4.05,yaw:Math.PI}
+    {x:-6.0,z:3.95,yaw:Math.PI}
   ];
   officeChairs.forEach((p,i)=>tasks.push(load({id:'chair-'+i,
     slug:'GreenChair_01',type:'chair',x:p.x,y:0,z:p.z,w:.78,h:1.03,d:.88,yaw:p.yaw})));
