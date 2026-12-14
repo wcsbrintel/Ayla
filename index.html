@@ -7,7 +7,7 @@
   <meta name="description" content="AYLA 3D — um jogo de investigação de crimes contra a vida silvestre e análise OSINT.">
   <title>AYLA — Wildlife Crime Investigation</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="loader-logo.css?v=1.0.0">
+  <link rel="stylesheet" href="loader-logo.css?v=1.1.0">
   <link rel="stylesheet" href="ui-v2.css">
   <link rel="stylesheet" href="characters-v3.css">
   <link rel="stylesheet" href="visual-v4.css">
@@ -41,14 +41,13 @@
     <div id="loading" class="screen loading-screen"><div class="loader-orbit"><img class="loader-original-emblem" src="assets/observatory-loader-emblem.svg?v=1.0.1" alt="Símbolo da Central de Inteligência" width="112" height="116"><span aria-hidden="true">·</span></div><div class="eyebrow" id="loadingLabel">INICIANDO CENTRAL DE INTELIGÊNCIA</div><div class="loader-track"><i></i></div></div>
 
     <header id="topbar" class="hidden">
-      <div class="brand"><span class="brand-symbol">◈</span><span>AYL<span class="acid">A</span></span><small>3D // INTELLIGENCE EXPERIENCE</small></div>
+      <div class="brand"><img class="brand-symbol original-brand-emblem" src="assets/observatory-loader-emblem.svg?v=1.0.1" alt="" aria-hidden="true" width="28" height="29"><span>AYL<span class="acid">A</span></span><small>3D // INTELLIGENCE EXPERIENCE</small></div>
       <div class="header-status"><i class="live-dot"></i><span data-t="hudLocation">CENTRAL DE INTELIGÊNCIA</span><span class="sep">/</span><span id="missionCode">AY-001</span><span class="sep">/</span><span id="aylaAccountMode" role="status" aria-live="polite">Visitante</span></div>
       <div class="header-actions"><button class="icon-button" id="homeFromCentral" type="button">← Início</button><button class="icon-button hidden" id="missionMenuButton" type="button">MISSÕES</button><button class="icon-button hidden" id="aylaGuestMode" type="button" aria-label="Sair da sessão e voltar às missões">Sair / Missões</button><span id="aylaRank" class="ayla-rank hidden"></span><button class="icon-button" id="langButton" aria-label="Change language">PT <span>⌄</span></button><div id="langDrop" class="lang-drop hidden"><button data-lang="pt">Português</button><button data-lang="en">English</button><button data-lang="es">Español</button></div><button class="icon-button active" id="cameraButton" title="Afastar câmera / C" aria-label="Alternar câmera de inspeção" aria-pressed="true">◎</button><button class="icon-button" id="helpButton" title="Controles">?</button></div>
     </header>
 
     <aside id="missionHud" class="hud-panel hidden"><div class="eyebrow" data-t="hudMission">CENTRAL DE INTELIGÊNCIA</div><div class="hud-title" data-t="missionTitle">O Manifesto Inconsistente</div><div class="hud-caption" data-t="missionSubtitle">Identifique o que as evidências realmente demonstram.</div><div class="progress-bar"><div id="progressFill"></div></div><div id="progressText">0 / 4</div><div class="hud-objective" id="objectiveText">Converse com Winston.</div></aside>
     <aside id="hintBox" class="hint-box hidden"><div class="key">E</div><div><span id="hintTitle">INTERAGIR</span><small id="hintSub">Pressione E ou clique</small></div></aside>
-    <div id="compass" class="compass hidden"><span>W</span><i>◉</i><span>T</span></div>
     <div id="toast" class="toast hidden" role="status"></div>
     <div id="cinematicCue" class="cinematic-cue hidden" aria-live="polite"></div>
     <div id="mobileControls" class="mobile-controls hidden"><div class="dpad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div><button id="mobileInteract">E</button></div>
@@ -247,7 +246,7 @@
   <script src="furniture-v10.js?v=1.4.1"></script>
   <script src="clara-theo-dialogues.js?v=2.1.0"></script>
   <script src="crowd-v9.js?v=2.3.1"></script>
-  <script src="audio-v9.js?v=6.4.1"></script>
+  <script src="audio-v9.js?v=6.5.0"></script>
   <script src="observatory-wall.js?v=1.3.5"></script>
   <script src="mission3.js?v=3.0.0"></script>
   <script src="mission4.js?v=4.1.0"></script>
@@ -263,9 +262,9 @@
   <script src="surubim.js?v=2.1.1"></script>
   <script src="winston-office-v1.js?v=1.1.0"></script>
   <script src="intro-mobile.js?v=1.0.0"></script>
-  <script src="polyhaven-furniture.js?v=1.0.1"></script>
-  <script src="central-polyhaven.js?v=1.2.1"></script>
-  <script src="game.js?v=7.3.0"></script>
+  <script src="polyhaven-furniture.js?v=1.1.0"></script>
+  <script src="central-polyhaven.js?v=1.3.0"></script>
+  <script src="game.js?v=7.4.0"></script>
   <script type="module" src="restricted-terminal.js?v=1.3.1"></script>
 
 </body>
