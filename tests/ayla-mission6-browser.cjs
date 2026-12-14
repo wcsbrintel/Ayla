@@ -104,7 +104,7 @@ const puppeteer=require('puppeteer-core');
    if(!six.storyAttachment('pt').includes('m6-report-attachment'))throw Error('Dossier lacks story attachment');
    if(!six.renderEvidence(3,'pt',missions.load('AY-006')).includes('disabled'))throw Error('Captured story did not lock action');
    if(six.copy('pt').sources.length!==4||six.copy('en').sources.length!==4||six.copy('es').sources.length!==4)throw Error('Incomplete localization');
-   if(pec.ghostStepMs(1)!==208||pec.ghostStepMs(2)!==199||pec.ghostStepMs(5)>=pec.ghostStepMs(1))throw Error('Ghost difficulty progression incorrect');
+   if(Math.abs(208/pec.ghostStepMs(1)-.30)>.01||pec.ghostStepMs(2)>=pec.ghostStepMs(1)||pec.ghostStepMs(5)>=pec.ghostStepMs(2)||pec.ghostStepMs(10)>=pec.ghostStepMs(5))throw Error('Ghost difficulty progression must start at 30% of old speed and rise with each phase');
    pec.open('pt',()=>pec.close());
    document.getElementById('pecManStart').click();
    if(!document.getElementById('pecManCurtain').classList.contains('hidden'))throw Error('PEC MAN did not start');
