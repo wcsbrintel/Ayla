@@ -743,7 +743,7 @@
     winston.root.rotation.y=1.3;
     const points=[{id:'winston',x:-5.7,z:-2.3},{id:'terminal',x:4.7,z:-3.3},{id:'restricted',x:5.55,z:4.08},{id:'wall',x:-1.55,z:-8.40},{id:'map',x:2.2,z:7.3},{id:'board',x:-6.0,z:7.3},{id:'report',x:-7.3,z:-5.65},{id:'pecman',x:9.25,z:.6},{id:'winstonOffice',x:4.95,z:-8.52},{id:'boombox',x:-5.02,z:5.25}];
     // Patrol stays within the open west corridor, away from desks and workstations.
-    const patrol=[[-5.7,-2.3],[-4.0,-1.35],[-2.75,1.05],[-4.7,2.55],[-6.75,2.65],[-7.75,-1.25]];
+    const patrol=[[-5.7,-2.3],[-4.0,-1.35],[-2.75,1.05],[-4.7,2.55],[-5.15,3.35],[-7.75,-1.25]];
     let patrolIndex=1,patrolRest=0,patrolRoute=[],patrolStuck=0;
     function animateWinston(dt,now){
       const pause=patrolPaused||activePanel==='dialogScreen'||(cinematicMode==='winston'&&!demoActive)||!playerActive;
