@@ -26,3 +26,5 @@
 #aylaDartsCanvas{display:block;width:min(100%,660px);height:auto;aspect-ratio:11/9;touch-action:manipulation;border-radius:12px;cursor:crosshair;background:#071915}
 #aylaDartsThrow{background:#5b8647;font-weight:700;min-width:135px}
 @media(max-width:600px){.ayla-tabletop-card{padding:12px;max-height:calc(100dvh - 16px)}.ayla-tabletop-screen{padding:8px}.ayla-chess-board{margin:8px auto}.ayla-tabletop-card footer{gap:6px}.ayla-tabletop-card button{padding:8px 11px}}
+
+.ayla-tabletop-screen [hidden]{display:none!important}
