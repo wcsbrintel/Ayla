@@ -1,0 +1,28 @@
+/* AYLA original tabletop interactions — chess and darts, same modal idiom as the arcade. */
+.ayla-tabletop-screen{position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,10,10,.89);overflow-y:auto;overscroll-behavior:contain}
+.ayla-tabletop-screen.hidden{display:none!important}
+.ayla-tabletop-card{color:#e5f2df;font:500 14px/1.5 'Space Grotesk',system-ui,sans-serif;width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#0b2220;border:1px solid #7ea78180;border-radius:16px;box-shadow:0 24px 80px #000c;padding:22px}
+.ayla-tabletop-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid #a6cb8c44;padding-bottom:12px;margin-bottom:14px}
+.ayla-tabletop-card header small{font-size:10px;letter-spacing:.15em;color:#a8c98b}
+.ayla-tabletop-card h2{margin:3px 0 0;font-size:clamp(21px,3.8vw,30px);font-weight:750}
+.ayla-tabletop-card button,.ayla-tabletop-card select{color:#eaf4df;background:#173b33;border:1px solid #759b7977;border-radius:8px;font:inherit;cursor:pointer;padding:10px 14px}
+.ayla-tabletop-card button:hover:not(:disabled),.ayla-tabletop-card button:focus-visible{background:#2d5644;outline:2px solid #b0e08b;outline-offset:1px}
+.ayla-tabletop-card button:disabled{opacity:.55;cursor:default}
+.ayla-tabletop-choose{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.ayla-tabletop-choose p{width:100%;margin:0}
+.ayla-tabletop-choose button{font-weight:700;flex:1 1 180px;min-height:48px}
+.ayla-tabletop-info,#aylaChessStatus{font-size:13px;min-height:26px;color:#d1e6d0;margin:8px 0 14px}
+.ayla-chess-board{width:min(540px,100%);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));margin:12px auto 20px;border:6px solid #866c47;border-radius:5px;box-shadow:0 10px 28px #0007}
+.ayla-chess-square{border:0!important;border-radius:0!important;padding:0!important;display:flex;align-items:center;justify-content:center;font-family:'Arial Unicode MS','Noto Sans Symbols 2',serif!important;font-size:clamp(24px,5.8vw,47px)!important;line-height:1!important;text-shadow:0 1px 2px #0007;min-width:0;min-height:0;aspect-ratio:1}
+.ayla-chess-square.light{background:#d6c4a0!important;color:#14251a!important}.ayla-chess-square.dark{background:#66856b!important;color:#10271c!important}
+.ayla-chess-square.legal{box-shadow:inset 0 0 0 5px #d9e87985!important}
+.ayla-chess-square.selected{box-shadow:inset 0 0 0 6px #f9c363!important}
+.ayla-chess-square:disabled{opacity:1!important;cursor:default}
+.ayla-tabletop-card footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #b3d38b35;padding-top:12px;font-size:12px}
+.ayla-darts-card{width:min(800px,100%)}
+.ayla-darts-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ayla-darts-controls label{color:#c5dba9;letter-spacing:.05em;font-size:11px;font-weight:700}
+.ayla-darts-stage{display:flex;justify-content:center;min-width:0}
+#aylaDartsCanvas{display:block;width:min(100%,660px);height:auto;aspect-ratio:11/9;touch-action:manipulation;border-radius:12px;cursor:crosshair;background:#071915}
+#aylaDartsThrow{background:#5b8647;font-weight:700;min-width:135px}
+@media(max-width:600px){.ayla-tabletop-card{padding:12px;max-height:calc(100dvh - 16px)}.ayla-tabletop-screen{padding:8px}.ayla-chess-board{margin:8px auto}.ayla-tabletop-card footer{gap:6px}.ayla-tabletop-card button{padding:8px 11px}}
