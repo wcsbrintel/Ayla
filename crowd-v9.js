@@ -103,8 +103,11 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
     const key=target.x.toFixed(2)+':'+target.z.toFixed(2);
     if(c.route.length&&c.goalKey===key)return;
     const path=nav.path(c.actor.root.position,target,null);
-    c.route=path?.length?path:[target];
+    // An unreachable route must NOT degrade into a direct collision-bound
+    // dash at a desk. Empty means that the destination should be skipped.
+    c.route=path?.length?path:[];
     c.routeIndex=0;c.stuck=0;c.goalKey=key;
+    c.lastDistance=Infinity;
   }
   function travel(c,target,dt,now){
     if(!target)return false;
@@ -115,18 +118,29 @@ function create(B,scene,nav,ayla,winston,canAct,language,catCollider){
       return true;
     }
     track(c,target);
+    if(!c.route.length){
+      c.stuck+=dt;
+      c.actor.animate(dt,false,false,now);
+      if(c.stuck>1.2&&mode==='work'){c.roamGoal=null;c.rest=between(.15,.45);clearTravel(c);}
+      return false;
+    }
     const wp=c.route[c.routeIndex]||target;
+    const before=Math.hypot(pos.x-wp.x,pos.z-wp.z);
     const result=nav.moveNPC(c.actor,wp,dt,others(c.actor));
+    const after=Math.hypot(pos.x-wp.x,pos.z-wp.z);
     c.actor.animate(dt,!!result.moving,false,now);
     if(Math.hypot(pos.x-wp.x,pos.z-wp.z)<.24){
       c.routeIndex++;
       if(c.routeIndex>=c.route.length)clearTravel(c);
     }
-    if(result.moving)c.stuck=0;
+    // A sideways dodge may report movement without getting closer to the
+    // waypoint. Measure progress, not merely nonzero displacement.
+    if(after<before-.0005)c.stuck=0;
     else c.stuck+=dt;
-    if(c.stuck>1.4){
-      // Re-plan if another investigator temporarily blocks the corridor.
+    if(c.stuck>2.0){
       clearTravel(c);
+      // Choose a different open destination rather than retrying forever.
+      if(mode==='work'){c.roamGoal=null;c.rest=between(.2,.6);}
     }
     return Math.hypot(pos.x-target.x,pos.z-target.z)<.26;
   }
